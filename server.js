@@ -2828,27 +2828,7 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
     }
     const finalModality = modality || studyDoc?.modality || '';
 
-    // 1. Strict Final PDF Guard: Ensure PDF exists or auto-convert from PACS Word doc
-    const pdfResult = await ensureStudyPdf(studyUid, studyDoc);
-    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe));
-
-    if (!hasFinalPdf) {
-      return res.status(422).json({
-        success: false,
-        error: 'Report is NOT COMPLETED: No finalized report was found on PACS server. WhatsApp delivery is restricted to completed Final PDF reports.'
-      });
-    }
-
-    // 2. Fake / Test Patient (ZPATIENT) Guard
-    const patCheck = await resolvePatientPhone(patientId, studyDate);
-    if (patCheck && (patCheck.isFake || patCheck.patientType === 'ZPATIENT' || studyDoc?.isFakePatient)) {
-      return res.status(422).json({
-        success: false,
-        error: `Dispatch blocked: Patient ${patientName || patientId} is registered as a Fake / Test Patient (PATIENT TYPE: ZPATIENT) in hospital HIS. WhatsApp notifications are ignored.`
-      });
-    }
-
-    // 2. Load WhatsApp Settings (Check if Test Mode is active & X-Ray Exclusion)
+    // 1. Load WhatsApp Settings & enforce X-Ray Exclusion Guard FIRST (before heavy PDF/HIS work)
     let whatsappConfig = {
       testMode: true,
       fixedTestPhone: '7200504251',
@@ -2863,7 +2843,6 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
       }
     }
 
-    // 2.1 X-Ray Modality Exclusion Guard: Exclude DX, CR, XA, MG from WhatsApp unless force=true
     const isExcludingXray = (whatsappConfig.excludeXrayWhatsApp !== false);
     const studyObj = studyDoc || { modality: finalModality, study: studyName };
     const isXray = isXrayStudy(studyObj);
@@ -2872,6 +2851,26 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
         success: false,
         isXray: true,
         error: `Dispatch blocked: X-Ray examinations (${finalModality || 'X-Ray'}) are configured to be excluded from WhatsApp delivery.`
+      });
+    }
+
+    // 2. Fake / Test Patient (ZPATIENT) Guard
+    const patCheck = await resolvePatientPhone(patientId, studyDate);
+    if (patCheck && (patCheck.isFake || patCheck.patientType === 'ZPATIENT' || studyDoc?.isFakePatient)) {
+      return res.status(422).json({
+        success: false,
+        error: `Dispatch blocked: Patient ${patientName || patientId} is registered as a Fake / Test Patient (PATIENT TYPE: ZPATIENT) in hospital HIS. WhatsApp notifications are ignored.`
+      });
+    }
+
+    // 3. Strict Final PDF Guard: Ensure PDF exists or auto-convert from PACS Final Word doc
+    const pdfResult = await ensureStudyPdf(studyUid, studyDoc);
+    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe));
+
+    if (!hasFinalPdf) {
+      return res.status(422).json({
+        success: false,
+        error: 'Report is NOT COMPLETED: No finalized report was found on PACS server. WhatsApp delivery is restricted to completed Final PDF reports.'
       });
     }
 
