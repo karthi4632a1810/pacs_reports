@@ -3880,6 +3880,12 @@
       <button class="modality-chip" data-mod="CR" onclick="filterModality('CR')">
         CR (Computed X-Ray) <span class="modality-count" id="modCountCR">0</span>
       </button>
+      <button class="modality-chip" data-mod="XA" onclick="filterModality('XA')">
+        XA (Cath/Angio) <span class="modality-count" id="modCountXA">0</span>
+      </button>
+      <button class="modality-chip" data-mod="MG" onclick="filterModality('MG')">
+        MG (Mammo) <span class="modality-count" id="modCountMG">0</span>
+      </button>
     </div>
 
     <!-- Filter & Search Controls -->
@@ -4042,12 +4048,15 @@
             <label class="adv-label" for="advModality">Modality</label>
             <select id="advModality" class="adv-select" onchange="executeAdvSearch()">
               <option value="ALL">All Modalities</option>
+              <option value="CT/MR">CT + MR (Cross-Sectional)</option>
+              <option value="DX/CR">DX + CR (X-Ray)</option>
               <option value="DX">DX - Digital Radiography</option>
               <option value="US">US - Ultrasound</option>
               <option value="CT">CT - Computed Tomography</option>
               <option value="MR">MR - Magnetic Resonance</option>
               <option value="CR">CR - Computed Radiography</option>
               <option value="XA">XA - Angiography / Fluoroscopy</option>
+              <option value="MG">MG - Mammography</option>
               <option value="SR">SR - Structured Report</option>
               <option value="OT">OT - Other Modalities</option>
             </select>
@@ -5099,11 +5108,11 @@
                   <div class="admin-switch-text">Auto-Dispatch Finalized Studies</div>
                   <div class="admin-switch-sub">Instantly send WhatsApp report when radiologist completes and saves study</div>
                 </div>
-                <input type="checkbox" id="adminAutoSendFinalized" checked style="accent-color:#10b981; width:18px; height:18px; cursor:pointer;">
+                <input type="checkbox" id="adminFullAutoSendFinalized" checked style="accent-color:#10b981; width:18px; height:18px; cursor:pointer;">
               </div>
               <div class="admin-form-group" style="margin-top:10px;">
                 <label class="admin-form-label">Auto-Dispatch Lookback Window (Days)</label>
-                <input type="number" class="admin-form-input mono" id="adminAutoSendLookbackDays" value="7" min="1" max="30" style="width:100px;">
+                <input type="number" class="admin-form-input mono" id="adminFullAutoSendLookbackDays" value="7" min="1" max="30" style="width:100px;">
                 <div class="admin-form-hint">Scans up to N days old are automatically sent when signed (Default: 7 days, covers 2–5 day reporting turnaround).</div>
               </div>
 
@@ -5129,7 +5138,7 @@
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">WATI API Endpoint URL</label>
-                <input type="text" class="admin-form-input mono" id="adminWatiEndpoint" value="https://live-mt-server.wati.io/10190409">
+                <input type="text" class="admin-form-input mono" id="adminFullWatiEndpoint" value="https://live-mt-server.wati.io/10190409">
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">Approved Template Name</label>
@@ -5138,8 +5147,8 @@
               <div class="admin-form-group">
                 <label class="admin-form-label">WATI Access Bearer Token</label>
                 <div style="position:relative;">
-                  <input type="password" class="admin-form-input mono" id="adminWatiToken" placeholder="Bearer eyJhbGciOiJIUzI1NiIs..." style="padding-right:40px;">
-                  <button type="button" onclick="togglePasswordVisibility('adminWatiToken')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;">👁️</button>
+                  <input type="password" class="admin-form-input mono" id="adminFullWatiToken" placeholder="Bearer eyJhbGciOiJIUzI1NiIs..." style="padding-right:40px;">
+                  <button type="button" onclick="togglePasswordVisibility('adminFullWatiToken')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;">👁️</button>
                 </div>
                 <div class="admin-form-hint">Authentication token provided by the WATI WhatsApp Business account.</div>
               </div>
@@ -5151,11 +5160,11 @@
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                 <div class="admin-form-group">
                   <label class="admin-form-label">Auto-Retry Interval (Mins)</label>
-                  <input type="number" class="admin-form-input mono" id="adminAutoRetryInterval" min="1" max="120" value="15">
+                  <input type="number" class="admin-form-input mono" id="adminFullAutoRetryInterval" min="1" max="120" value="15">
                 </div>
                 <div class="admin-form-group">
                   <label class="admin-form-label">Max Retry Attempts</label>
-                  <input type="number" class="admin-form-input mono" id="adminMaxAutoRetries" min="1" max="10" value="3">
+                  <input type="number" class="admin-form-input mono" id="adminFullMaxAutoRetries" min="1" max="10" value="3">
                 </div>
               </div>
             </div>
@@ -9310,7 +9319,7 @@
       const dateFrom = document.getElementById('dateFromInput').value;
       const dateTo = document.getElementById('dateToInput').value;
 
-      const url = `/api/studies?from=${dateFrom}&to=${dateTo}&limit=1000`;
+      const url = `/api/studies?from=${dateFrom}&to=${dateTo}&limit=5000`;
 
       if (isManual) {
         document.getElementById('studiesTableBody').innerHTML = `
@@ -9378,6 +9387,8 @@
       document.getElementById('modCountCT').textContent = mods['CT'] || 0;
       document.getElementById('modCountMR').textContent = mods['MR'] || 0;
       document.getElementById('modCountCR').textContent = mods['CR'] || 0;
+      if (document.getElementById('modCountXA')) document.getElementById('modCountXA').textContent = mods['XA'] || 0;
+      if (document.getElementById('modCountMG')) document.getElementById('modCountMG').textContent = mods['MG'] || 0;
     }
 
     // Filter Logic
@@ -9406,14 +9417,17 @@
       const search = document.getElementById('liveSearchInput').value.toLowerCase().trim();
 
       currentFiltered = allStudies.filter(item => {
+        const itemStatus = String(item.status || 'NEW').trim().toUpperCase();
+        const itemMod = String(item.modality || '').trim().toUpperCase();
+
         // Status filter
         if (activeStatus !== 'ALL') {
-          if ((item.status || '').toUpperCase() !== activeStatus) return false;
+          if (itemStatus !== activeStatus) return false;
         }
 
         // Modality filter
         if (activeModality !== 'ALL') {
-          if ((item.modality || '').toUpperCase() !== activeModality) return false;
+          if (itemMod !== activeModality) return false;
         }
 
         // Search text
@@ -9480,34 +9494,37 @@
 
       let html = '';
       pageItems.forEach(s => {
+        const normStatus = String(s.status || 'NEW').trim().toUpperCase();
         let statusClass = 'status-new';
-        let statusLabel = s.status || 'NEW';
+        let statusLabel = normStatus;
         let statusTitle = '';
 
-        if (s.status === 'NEW') {
+        if (normStatus === 'FINAL') {
+          statusLabel = 'FINAL';
+          statusClass = 'status-final';
+          statusTitle = s.hasFinalPdf
+            ? 'Final Report Completed (Both Word Doc & Final PDF ready in PACS)'
+            : 'Final Report Signed in PACS (Word Doc ready; converts to PDF on open)';
+        } else if (normStatus === 'READ') {
+          if (s.finalizedBy && s.finalizedBy.trim() !== '') {
+            statusClass = 'status-final-doc';
+            statusLabel = 'READY';
+            statusTitle = 'Draft / Finalized Word Doc ready in PACS (Pending FINAL status)';
+          } else {
+            statusClass = 'status-read';
+            statusLabel = 'READ';
+            statusTitle = 'Read / In-Progress Study';
+          }
+        } else {
           statusClass = 'status-new';
           statusLabel = 'NEW';
           statusTitle = 'New Unread Study';
-        } else if (s.status === 'READ') {
-          statusClass = 'status-read';
-          statusLabel = 'READ';
-          statusTitle = 'Read / In-Progress Study';
-        } else if (s.status === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '')) {
-          if (s.hasFinalPdf) {
-            statusLabel = 'FINAL';
-            statusClass = 'status-final'; // GREEN: Both Doc and PDF exist (completed)
-            statusTitle = 'Final Report Completed (Both Word Doc & Final PDF ready in PACS)';
-          } else {
-            statusLabel = 'READY'; // YELLOW: Word Doc ready in PACS
-            statusClass = 'status-final-doc'; // YELLOW: Word Doc ready
-            statusTitle = 'Report Draft Ready in PACS (Word Doc ready)';
-          }
         }
 
         const mod = s.modality || 'OTHER';
         const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
         const viewerUrl = getViewerUrl(s.studyUid);
-        const hasReport = s.status === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '');
+        const hasReport = normStatus === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '');
 
         html += `
           <tr id="row-${s.studyUid}" onclick="openModal('${s.studyUid}')">
@@ -9978,7 +9995,9 @@
         }
       } catch (e) {}
 
-      const s = allStudies.find(item => item.studyUid === currentReportStudyUid) || {};
+      const s = (allStudies || []).find(item => item.studyUid === currentReportStudyUid) ||
+        (advSearchResults || []).find(item => item.studyUid === currentReportStudyUid) ||
+        (advStudiesPool || []).find(item => item.studyUid === currentReportStudyUid) || {};
 
       let forceSend = false;
       if (currentWhatsAppConfig && currentWhatsAppConfig.excludeXrayWhatsApp !== false && isXrayStudy(s)) {
@@ -10642,7 +10661,9 @@
 
     // Study Details Modal
     function openModal(studyUid) {
-      const s = allStudies.find(item => item.studyUid === studyUid);
+      const s = (allStudies || []).find(item => item.studyUid === studyUid) ||
+        (advSearchResults || []).find(item => item.studyUid === studyUid) ||
+        (advStudiesPool || []).find(item => item.studyUid === studyUid);
       if (!s) return;
 
       document.getElementById('modalPatientName').textContent = s.patientName || 'Patient Details';
@@ -10739,13 +10760,16 @@
     // ==========================================
     // Advanced Search Screen Engine
     // ==========================================
+    let advStudiesPool = null;
+    let advLoadedRangeKey = '';
+
     function handleAdvKey(event) {
       if (event.key === 'Enter') {
         triggerAdvSearchQuery();
       }
     }
 
-    function setAdvDatePreset(preset) {
+    function applyAdvDatePresetValues(preset) {
       const d = new Date();
       let fromD = new Date();
       let toD = new Date();
@@ -10772,22 +10796,12 @@
       if (toInput) toInput.value = formatDate(toD);
     }
 
-    function applyAdvPreset(type) {
-      if (type === 'ct_mr') {
-        document.getElementById('advModality').value = 'CT';
-      } else if (type === 'unreported') {
-        document.getElementById('advStatus').value = 'NEW';
-      } else if (type === 'high_slice') {
-        document.getElementById('advMinSlices').value = '100';
-      } else if (type === 'verified_today') {
-        document.getElementById('advStatus').value = 'FINAL';
-      } else if (type === 'dx_emergency') {
-        document.getElementById('advModality').value = 'DX';
-      }
-      executeAdvSearch();
+    function setAdvDatePreset(preset) {
+      applyAdvDatePresetValues(preset);
+      triggerAdvSearchQuery();
     }
 
-    function resetAdvSearchFilters() {
+    function clearAdvFieldInputs() {
       document.getElementById('advPatientName').value = '';
       document.getElementById('advPatientId').value = '';
       document.getElementById('advAccession').value = '';
@@ -10799,18 +10813,43 @@
       document.getElementById('advGender').value = 'ALL';
       document.getElementById('advMinSlices').value = '0';
       document.getElementById('advInstitution').value = '';
-
-      setAdvDatePreset('today');
-      executeAdvSearch();
     }
 
-    function populateAdvSearchRadiologists() {
+    async function applyAdvPreset(type) {
+      clearAdvFieldInputs();
+      if (type === 'ct_mr') {
+        document.getElementById('advModality').value = 'CT/MR';
+      } else if (type === 'unreported') {
+        document.getElementById('advStatus').value = 'NEW';
+      } else if (type === 'high_slice') {
+        document.getElementById('advMinSlices').value = '100';
+      } else if (type === 'verified_today') {
+        applyAdvDatePresetValues('today');
+        document.getElementById('advStatus').value = 'FINAL';
+        await triggerAdvSearchQuery();
+        return;
+      } else if (type === 'dx_emergency') {
+        document.getElementById('advModality').value = 'DX/CR';
+      }
+      await triggerAdvSearchQuery();
+    }
+
+    function resetAdvSearchFilters() {
+      clearAdvFieldInputs();
+      advStudiesPool = null;
+      advLoadedRangeKey = '';
+      applyAdvDatePresetValues('today');
+      triggerAdvSearchQuery();
+    }
+
+    function populateAdvSearchRadiologists(sourceStudies = null) {
       const select = document.getElementById('advRadiologist');
-      if (!select || !allStudies) return;
+      const pool = Array.isArray(sourceStudies) ? sourceStudies : (Array.isArray(advStudiesPool) ? advStudiesPool : allStudies);
+      if (!select || !pool) return;
 
       const currentVal = select.value;
       const radiologists = new Set();
-      allStudies.forEach(s => {
+      pool.forEach(s => {
         if (s.finalizedBy && s.finalizedBy.trim() !== '') {
           radiologists.add(s.finalizedBy.trim());
         }
@@ -10837,38 +10876,70 @@
       const currentFrom = document.getElementById('dateFromInput')?.value;
       const currentTo = document.getElementById('dateToInput')?.value;
 
-      if (fromVal && toVal && (fromVal !== currentFrom || toVal !== currentTo)) {
-        document.getElementById('dateFromInput').value = fromVal;
-        document.getElementById('dateToInput').value = toVal;
-        await fetchPacsData(true);
+      if (fromVal && toVal) {
+        if (fromVal === currentFrom && toVal === currentTo && Array.isArray(allStudies) && allStudies.length > 0) {
+          advStudiesPool = null;
+          advLoadedRangeKey = `${fromVal}_${toVal}`;
+        } else if (advLoadedRangeKey !== `${fromVal}_${toVal}` || !Array.isArray(advStudiesPool)) {
+          const tbody = document.getElementById('advTableBody');
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="9"><div class="state-message"><div class="spinner"></div><p>Loading studies for ${fromVal} to ${toVal}...</p></div></td></tr>`;
+          }
+          try {
+            const res = await fetch(`/api/studies?from=${fromVal}&to=${toVal}&limit=5000`);
+            const data = await res.json();
+            if (data.success) {
+              advStudiesPool = data.data || [];
+              advLoadedRangeKey = `${fromVal}_${toVal}`;
+              populateAdvSearchRadiologists(advStudiesPool);
+            }
+          } catch (err) {
+            console.error('Advanced search fetch error:', err);
+          }
+        }
       }
       executeAdvSearch();
     }
 
     function executeAdvSearch() {
-      if (!allStudies) return;
+      const sourcePool = Array.isArray(advStudiesPool) ? advStudiesPool : (allStudies || []);
+      if (!sourcePool) return;
 
       const nameQuery = (document.getElementById('advPatientName')?.value || '').trim().toLowerCase();
       const idQuery = (document.getElementById('advPatientId')?.value || '').trim().toLowerCase();
       const accQuery = (document.getElementById('advAccession')?.value || '').trim().toLowerCase();
-      const modVal = document.getElementById('advModality')?.value || 'ALL';
+      const modVal = (document.getElementById('advModality')?.value || 'ALL').trim().toUpperCase();
+      const fromVal = document.getElementById('advDateFrom')?.value || '';
+      const toVal = document.getElementById('advDateTo')?.value || '';
       const radVal = document.getElementById('advRadiologist')?.value || 'ALL';
       const refQuery = (document.getElementById('advReferring')?.value || '').trim().toLowerCase();
       const studyQuery = (document.getElementById('advStudyDesc')?.value || '').trim().toLowerCase();
-      const statusVal = document.getElementById('advStatus')?.value || 'ALL';
-      const genderVal = document.getElementById('advGender')?.value || 'ALL';
+      const statusVal = (document.getElementById('advStatus')?.value || 'ALL').trim().toUpperCase();
+      const genderVal = (document.getElementById('advGender')?.value || 'ALL').trim().toUpperCase();
       const minSlicesVal = parseInt(document.getElementById('advMinSlices')?.value || '0', 10);
       const instQuery = (document.getElementById('advInstitution')?.value || '').trim().toLowerCase();
 
-      advSearchResults = allStudies.filter(item => {
+      advSearchResults = sourcePool.filter(item => {
         if (nameQuery && !(item.patientName || '').toLowerCase().includes(nameQuery)) return false;
         if (idQuery && !(item.patientId || '').toLowerCase().includes(idQuery)) return false;
         if (accQuery && !(item.accessionNumber || '').toLowerCase().includes(accQuery)) return false;
 
+        if (fromVal || toVal) {
+          const itemDate = String(item.studyDate || '').trim().slice(0, 10);
+          if (itemDate) {
+            if (fromVal && itemDate < fromVal) return false;
+            if (toVal && itemDate > toVal) return false;
+          }
+        }
+
         if (modVal !== 'ALL') {
-          const itemMod = (item.modality || '').toUpperCase();
-          if (modVal === 'OT') {
-            if (['DX', 'US', 'CT', 'MR', 'CR', 'XA', 'SR'].includes(itemMod)) return false;
+          const itemMod = String(item.modality || '').trim().toUpperCase();
+          if (modVal === 'CT/MR') {
+            if (!['CT', 'MR', 'MRI'].includes(itemMod)) return false;
+          } else if (modVal === 'DX/CR') {
+            if (!['DX', 'CR', 'RG', 'XR'].includes(itemMod)) return false;
+          } else if (modVal === 'OT') {
+            if (['DX', 'US', 'CT', 'MR', 'CR', 'XA', 'MG', 'SR'].includes(itemMod)) return false;
           } else if (itemMod !== modVal) {
             return false;
           }
@@ -10885,8 +10956,8 @@
 
         if (refQuery && !(item.referringPhysician || '').toLowerCase().includes(refQuery)) return false;
         if (studyQuery && !(item.study || '').toLowerCase().includes(studyQuery)) return false;
-        if (statusVal !== 'ALL' && (item.status || 'NEW') !== statusVal) return false;
-        if (genderVal !== 'ALL' && (item.sex || '').toUpperCase() !== genderVal) return false;
+        if (statusVal !== 'ALL' && String(item.status || 'NEW').trim().toUpperCase() !== statusVal) return false;
+        if (genderVal !== 'ALL' && String(item.sex || '').trim().toUpperCase() !== genderVal) return false;
 
         const imgs = parseInt(item.images, 10) || 1;
         if (minSlicesVal > 0 && imgs < minSlicesVal) return false;
@@ -10959,34 +11030,37 @@
 
       let html = '';
       pageItems.forEach(s => {
+        const normStatus = String(s.status || 'NEW').trim().toUpperCase();
         let statusClass = 'status-new';
-        let statusLabel = s.status || 'NEW';
+        let statusLabel = normStatus;
         let statusTitle = '';
 
-        if (s.status === 'NEW') {
+        if (normStatus === 'FINAL') {
+          statusLabel = 'FINAL';
+          statusClass = 'status-final';
+          statusTitle = s.hasFinalPdf
+            ? 'Final Report Completed (Both Word Doc & Final PDF ready in PACS)'
+            : 'Final Report Signed in PACS (Word Doc ready; converts to PDF on open)';
+        } else if (normStatus === 'READ') {
+          if (s.finalizedBy && s.finalizedBy.trim() !== '') {
+            statusClass = 'status-final-doc';
+            statusLabel = 'READY';
+            statusTitle = 'Draft / Finalized Word Doc ready in PACS (Pending FINAL status)';
+          } else {
+            statusClass = 'status-read';
+            statusLabel = 'READ';
+            statusTitle = 'Read / In-Progress Study';
+          }
+        } else {
           statusClass = 'status-new';
           statusLabel = 'NEW';
           statusTitle = 'New Unread Study';
-        } else if (s.status === 'READ') {
-          statusClass = 'status-read';
-          statusLabel = 'READ';
-          statusTitle = 'Read / In-Progress Study';
-        } else if (s.status === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '')) {
-          if (s.hasFinalPdf) {
-            statusLabel = 'FINAL';
-            statusClass = 'status-final'; // GREEN: Both Doc and PDF exist (completed)
-            statusTitle = 'Final Report Completed (Both Word Doc & Final PDF ready in PACS)';
-          } else {
-            statusLabel = 'READY'; // YELLOW: Word Doc ready in PACS
-            statusClass = 'status-final-doc'; // YELLOW: Word Doc ready
-            statusTitle = 'Report Draft Ready in PACS (Word Doc ready)';
-          }
         }
 
         const mod = s.modality || 'OTHER';
         const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
         const viewerUrl = getViewerUrl(s.studyUid);
-        const hasReport = s.status === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '');
+        const hasReport = normStatus === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '');
 
         html += `
           <tr id="adv-row-${s.studyUid}" onclick="openModal('${s.studyUid}')">
@@ -11822,14 +11896,14 @@
         }
         if (document.getElementById('adminFullFixedPhone')) document.getElementById('adminFullFixedPhone').value = cfg.whatsapp.fixedTestPhone || '9498094815';
         if (document.getElementById('adminFullTestPatientId')) document.getElementById('adminFullTestPatientId').value = cfg.whatsapp.testPatientId || '5038408';
-        if (document.getElementById('adminAutoSendFinalized')) document.getElementById('adminAutoSendFinalized').checked = cfg.whatsapp.autoSendFinalized !== false;
-        if (document.getElementById('adminAutoSendLookbackDays')) document.getElementById('adminAutoSendLookbackDays').value = cfg.whatsapp.autoSendLookbackDays || 7;
-        if (document.getElementById('adminWatiEndpoint')) document.getElementById('adminWatiEndpoint').value = cfg.whatsapp.apiEndpoint || cfg.whatsapp.endpoint || '';
+        if (document.getElementById('adminFullAutoSendFinalized')) document.getElementById('adminFullAutoSendFinalized').checked = cfg.whatsapp.autoSendFinalized === true;
+        if (document.getElementById('adminFullAutoSendLookbackDays')) document.getElementById('adminFullAutoSendLookbackDays').value = cfg.whatsapp.autoSendLookbackDays || 7;
+        if (document.getElementById('adminFullWatiEndpoint')) document.getElementById('adminFullWatiEndpoint').value = cfg.whatsapp.apiEndpoint || cfg.whatsapp.endpoint || '';
         if (document.getElementById('adminWatiTemplateName')) document.getElementById('adminWatiTemplateName').value = cfg.whatsapp.templateName || 'pacs_reports_new';
-        if (document.getElementById('adminWatiToken')) document.getElementById('adminWatiToken').value = cfg.whatsapp.watiAccessToken || cfg.whatsapp.bearerToken || '';
+        if (document.getElementById('adminFullWatiToken')) document.getElementById('adminFullWatiToken').value = cfg.whatsapp.watiAccessToken || cfg.whatsapp.bearerToken || '';
         if (document.getElementById('adminPublicUrl')) document.getElementById('adminPublicUrl').value = cfg.whatsapp.publicUrl || '';
-        if (document.getElementById('adminAutoRetryInterval')) document.getElementById('adminAutoRetryInterval').value = cfg.whatsapp.autoRetryIntervalMinutes || 15;
-        if (document.getElementById('adminMaxAutoRetries')) document.getElementById('adminMaxAutoRetries').value = cfg.whatsapp.maxAutoRetries || 3;
+        if (document.getElementById('adminFullAutoRetryInterval')) document.getElementById('adminFullAutoRetryInterval').value = cfg.whatsapp.autoRetryIntervalMinutes || 15;
+        if (document.getElementById('adminFullMaxAutoRetries')) document.getElementById('adminFullMaxAutoRetries').value = cfg.whatsapp.maxAutoRetries || 3;
       }
 
       // 4. Report Template, Logo & Branding
@@ -11900,14 +11974,16 @@
             testMode: document.getElementById('adminFullTestMode')?.checked !== false,
             fixedTestPhone: document.getElementById('adminFullFixedPhone')?.value.trim() || '9498094815',
             testPatientId: document.getElementById('adminFullTestPatientId')?.value.trim() || '5038408',
-            autoSendFinalized: document.getElementById('adminAutoSendFinalized')?.checked !== false,
-            autoSendLookbackDays: parseInt(document.getElementById('adminAutoSendLookbackDays')?.value, 10) || 7,
-            endpoint: document.getElementById('adminWatiEndpoint')?.value.trim() || '',
+            autoSendFinalized: document.getElementById('adminFullAutoSendFinalized')?.checked === true,
+            autoSendLookbackDays: parseInt(document.getElementById('adminFullAutoSendLookbackDays')?.value, 10) || 7,
+            apiEndpoint: document.getElementById('adminFullWatiEndpoint')?.value.trim() || '',
+            endpoint: document.getElementById('adminFullWatiEndpoint')?.value.trim() || '',
             templateName: document.getElementById('adminWatiTemplateName')?.value.trim() || 'pacs_reports_new',
-            bearerToken: document.getElementById('adminWatiToken')?.value.trim() || '',
+            watiAccessToken: document.getElementById('adminFullWatiToken')?.value.trim() || '',
+            bearerToken: document.getElementById('adminFullWatiToken')?.value.trim() || '',
             publicUrl: document.getElementById('adminPublicUrl')?.value.trim() || '',
-            autoRetryIntervalMinutes: parseInt(document.getElementById('adminAutoRetryInterval')?.value, 10) || 15,
-            maxAutoRetries: parseInt(document.getElementById('adminMaxAutoRetries')?.value, 10) || 3
+            autoRetryIntervalMinutes: parseInt(document.getElementById('adminFullAutoRetryInterval')?.value, 10) || 15,
+            maxAutoRetries: parseInt(document.getElementById('adminFullMaxAutoRetries')?.value, 10) || 3
           },
           report: {
             logoUrl: document.getElementById('adminReportLogoUrl')?.value.trim() || '/logo.png',

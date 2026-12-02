@@ -385,6 +385,20 @@ async function keepPacsSessionAlive() {
 setInterval(keepPacsSessionAlive, 2 * 60 * 1000);
 keepPacsSessionAlive();
 
+// Fast bounded concurrency runner and short TTL caches
+const remotePdfHeadCache = new Map();
+async function runWithConcurrency(items, concurrency, workerFn) {
+  let index = 0;
+  const workerCount = Math.max(1, Math.min(concurrency, items.length));
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (index < items.length) {
+      const currentIdx = index++;
+      await workerFn(items[currentIdx], currentIdx);
+    }
+  });
+  await Promise.all(workers);
+}
+
 // Fetch studies from PACS
 app.get('/api/studies', optionalAuth, async (req, res) => {
   try {
@@ -402,7 +416,7 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
     const targetUrl = `${PACS_HOST}/api_pacs.asp?${params.toString()}`;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
+    const timeout = setTimeout(() => controller.abort(), 15000);
 
     const response = await fetch(targetUrl, { signal: controller.signal });
     clearTimeout(timeout);
@@ -413,37 +427,94 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
 
     const data = await response.json();
     if (data && data.success && Array.isArray(data.data)) {
-      // Fast parallel verification for studies marked FINAL to check if Final_*.pdf exists
-      const finalStudies = data.data.filter(s => (s.status || '').toUpperCase() === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== ''));
+      const now = Date.now();
+      const pendingRemoteChecks = [];
 
-      await Promise.all(finalStudies.map(async (s) => {
-        try {
+      // Normalize status and check local cached PDF/DOC files first (instant disk stat)
+      for (const s of data.data) {
+        s.status = String(s.status || 'NEW').trim().toUpperCase();
+        const isFinalized = s.status === 'FINAL' || Boolean(s.finalizedBy && String(s.finalizedBy).trim() !== '');
+        s.hasFinalDoc = isFinalized;
+
+        const safeStudy = String(s.studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
+        if (!safeStudy) {
+          s.hasFinalPdf = false;
+          continue;
+        }
+
+        const localPdf = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+        const modernPdf = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
+        const localDoc = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+
+        if (fs.existsSync(modernPdf) || fs.existsSync(localPdf)) {
+          s.hasFinalPdf = true;
           s.hasFinalDoc = true;
-          const safeStudy = s.studyUid.replace(/[^a-zA-Z0-9._-]/g, '');
-          const localPdf = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
-          if (fs.existsSync(localPdf)) {
-            s.hasFinalPdf = true;
-            return;
-          }
-          const pdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(s.studyUid)}/Final_${encodeURIComponent(s.studyUid)}.pdf`;
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 2000);
-          const pdfRes = await fetch(pdfUrl, { method: 'HEAD', signal: controller.signal });
-          clearTimeout(timeout);
-          s.hasFinalPdf = pdfRes.ok;
-        } catch (e) {
-          s.hasFinalPdf = false;
+          continue;
         }
-      }));
+        if (fs.existsSync(localDoc)) {
+          s.hasFinalDoc = true;
+        }
 
-      data.data.forEach(s => {
-        if (s.hasFinalPdf === undefined) {
+        if (isFinalized) {
+          const cached = remotePdfHeadCache.get(s.studyUid);
+          if (cached && cached.expiresAt > now) {
+            s.hasFinalPdf = cached.hasFinalPdf;
+          } else {
+            pendingRemoteChecks.push(s);
+          }
+        } else {
           s.hasFinalPdf = false;
         }
-        if (s.hasFinalDoc === undefined) {
-          s.hasFinalDoc = (s.status || '').toUpperCase() === 'FINAL' || !!(s.finalizedBy && s.finalizedBy.trim() !== '');
-        }
-      });
+      }
+
+      // Batch check MongoDB for studies already known to have Final PDF
+      if (pendingRemoteChecks.length > 0) {
+        try {
+          const db = await connectDB().catch(() => null);
+          if (db) {
+            const pendingUids = pendingRemoteChecks.map(s => s.studyUid);
+            const dbFinalDocs = await db.collection('studies')
+              .find({ studyUid: { $in: pendingUids }, hasFinalPdf: true }, { projection: { studyUid: 1 } })
+              .toArray();
+            const dbPdfSet = new Set(dbFinalDocs.map(d => d.studyUid));
+            for (let i = pendingRemoteChecks.length - 1; i >= 0; i--) {
+              const s = pendingRemoteChecks[i];
+              if (dbPdfSet.has(s.studyUid)) {
+                s.hasFinalPdf = true;
+                remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: true, expiresAt: now + 5 * 60 * 1000 });
+                pendingRemoteChecks.splice(i, 1);
+              }
+            }
+          }
+        } catch (_) { }
+      }
+
+      // Probe remaining uncached FINAL studies with bounded concurrency (max 250 probes to keep large ranges fast)
+      const probeSlice = pendingRemoteChecks.slice(0, 250);
+      if (probeSlice.length > 0) {
+        await runWithConcurrency(probeSlice, 20, async (s) => {
+          try {
+            const pdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(s.studyUid)}/Final_${encodeURIComponent(s.studyUid)}.pdf`;
+            const headCtrl = new AbortController();
+            const headTimer = setTimeout(() => headCtrl.abort(), 1200);
+            const pdfRes = await fetch(pdfUrl, { method: 'HEAD', signal: headCtrl.signal });
+            clearTimeout(headTimer);
+            s.hasFinalPdf = !!pdfRes.ok;
+            remotePdfHeadCache.set(s.studyUid, {
+              hasFinalPdf: s.hasFinalPdf,
+              expiresAt: Date.now() + (s.hasFinalPdf ? 5 * 60 * 1000 : 45 * 1000)
+            });
+          } catch (_) {
+            s.hasFinalPdf = false;
+            remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: false, expiresAt: Date.now() + 30 * 1000 });
+          }
+        });
+      }
+
+      for (const s of data.data) {
+        if (s.hasFinalPdf === undefined) s.hasFinalPdf = false;
+        if (s.hasFinalDoc === undefined) s.hasFinalDoc = s.status === 'FINAL' || Boolean(s.finalizedBy && String(s.finalizedBy).trim() !== '');
+      }
 
       upsertStudies(data.data).catch(err => {
         console.warn('[MongoDB Ingest] Auto-save notice:', err.message);
@@ -551,10 +622,10 @@ app.get('/api/thumbnail/:studyUid/:seriesUid', async (req, res) => {
  */
 async function ensureStudyPdf(studyUid, studyDoc = null) {
   if (!studyUid) return null;
-  const safeStudy = String(studyUid).replace(/[^a-zA-Z0-9._-]/g, '');
-  const localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
-  const modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
-  const localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+  let safeStudy = String(studyUid).replace(/[^a-zA-Z0-9._-]/g, '');
+  let localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+  let modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
+  let localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
 
   // Ensure DB record is loaded
   if (!studyDoc || !studyDoc.patientName) {
@@ -578,7 +649,13 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
             });
             if (fuzzyDoc) {
               studyDoc = fuzzyDoc;
-              if (fuzzyDoc.studyUid) studyUid = fuzzyDoc.studyUid;
+              if (fuzzyDoc.studyUid) {
+                studyUid = fuzzyDoc.studyUid;
+                safeStudy = String(studyUid).replace(/[^a-zA-Z0-9._-]/g, '');
+                localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+                modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
+                localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+              }
             }
           } catch (_) { }
         }
@@ -914,9 +991,9 @@ app.get('/api/report/:studyUid/check', async (req, res) => {
 // Diagnostic Report viewing / downloading endpoint (Radiologists, Doctors, Admins)
 app.get('/api/report/:studyUid', requireAuth('canViewReports'), async (req, res) => {
   try {
-    const { studyUid } = req.params;
-    const safeStudy = studyUid.replace(/[^a-zA-Z0-9._-]/g, '');
-    const localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+    let { studyUid } = req.params;
+    let safeStudy = studyUid.replace(/[^a-zA-Z0-9._-]/g, '');
+    let localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
     const isDownload = req.query.download === '1' || req.query.download === 'true';
     const isRaw = req.query.raw === '1';
     // Only return HTML if explicitly requested via ?format=html AND not requesting a PDF download
@@ -1306,14 +1383,24 @@ function isXrayStudy(study) {
 }
 
 // Function to query WATI for messages of a phone number
-function fetchWatiContactMessages(phone) {
-  return new Promise((resolve) => {
-    let cleanPhone = String(phone).replace(/[^0-9]/g, '');
-    if (cleanPhone.length === 10) cleanPhone = `91${cleanPhone}`;
-    const endpoint = (process.env.API_ENDPOINT || 'https://live-mt-server.wati.io/10190409').replace(/\/+$/, '');
-    const token = process.env.WATI_ACCESS_TOKEN;
-    if (!token) return resolve([]);
+async function fetchWatiContactMessages(phone) {
+  let cleanPhone = String(phone).replace(/[^0-9]/g, '');
+  if (cleanPhone.length === 10) cleanPhone = `91${cleanPhone}`;
+  let endpoint = (process.env.API_ENDPOINT || 'https://live-mt-server.wati.io/10190409').replace(/\/+$/, '');
+  let token = process.env.WATI_ACCESS_TOKEN || '';
 
+  try {
+    const db = await connectDB().catch(() => null);
+    if (db) {
+      const saved = await db.collection('settings').findOne({ _id: 'whatsapp_config' });
+      if (saved?.apiEndpoint) endpoint = String(saved.apiEndpoint).replace(/\/+$/, '');
+      if (saved?.watiAccessToken) token = String(saved.watiAccessToken).trim();
+    }
+  } catch (_) { }
+
+  if (!token) return [];
+
+  return new Promise((resolve) => {
     const https = require('https');
     const targetUrl = new URL(`${endpoint}/api/v1/getMessages/${cleanPhone}?pageSize=20`);
 
@@ -1380,6 +1467,10 @@ function formatToHisDate(dateVal) {
   return str;
 }
 
+// Short-lived circuit breaker for unreachable HIS endpoints & per-patient phone cache
+const hisUnreachableUntil = new Map();
+const phoneResolveCache = new Map();
+
 // Check Hospital HIS QueryBuilder (Fo_Rpt_OPPatdetailsprint_QB) for OP Visit Details & ZPATIENT Fake Patient Flag
 async function checkHisPatientType(patientId, studyDate = null) {
   if (!patientId) return null;
@@ -1399,9 +1490,12 @@ async function checkHisPatientType(patientId, studyDate = null) {
   const sqlQuery = `Use kmch_frontoffice Exec Fo_Rpt_OPPatdetailsprint_QB @frmdate = '${frmDate}' , @todate = '${toDate}' , @regno = '${cleanId}' , @patname = '' , @docid = '0' , @IncludingDirectIP = '1' , @Visittype = '0' , @PatType = '0' , @MatrixFormat = '0' , @ReferredSource = '0' , @Type = '0' , @ClassId = '0' , @CorporateId = '0' , @Corporate_type = '0' , @depid = '0' , @RefDocCity = '0' , @ReligionId = '0' , @RefDocDays = '0' , @RefDocId = '0' , @VisitCategory = '' `;
 
   for (const endpoint of qbEndpoints) {
+    const blockedUntil = hisUnreachableUntil.get(endpoint) || 0;
+    if (blockedUntil > Date.now()) continue;
+
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 4000);
+      const timeout = setTimeout(() => controller.abort(), 2000);
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -1414,6 +1508,7 @@ async function checkHisPatientType(patientId, studyDate = null) {
       clearTimeout(timeout);
 
       if (res.ok) {
+        hisUnreachableUntil.delete(endpoint);
         const data = await res.json();
         let items = [];
         if (data && data.d) {
@@ -1456,8 +1551,12 @@ async function checkHisPatientType(patientId, studyDate = null) {
             name: latest['NAME'] || ''
           };
         }
+      } else {
+        hisUnreachableUntil.set(endpoint, Date.now() + 2 * 60 * 1000);
       }
-    } catch (_) { }
+    } catch (_) {
+      hisUnreachableUntil.set(endpoint, Date.now() + 5 * 60 * 1000);
+    }
   }
   return null;
 }
@@ -1467,6 +1566,19 @@ async function resolvePatientPhone(patientId, studyDate = null) {
   if (!patientId) return null;
   const cleanId = String(patientId).trim();
   if (!cleanId) return null;
+
+  const cachedEntry = phoneResolveCache.get(cleanId);
+  if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+    return cachedEntry.value;
+  }
+
+  const cacheAndReturn = (val) => {
+    phoneResolveCache.set(cleanId, {
+      value: val,
+      expiresAt: Date.now() + (val ? 5 * 60 * 1000 : 60 * 1000)
+    });
+    return val;
+  };
 
   // 0. FIRST & FOREMOST: Query Central Hospital HIS QueryBuilder to check for ZPATIENT (fake/dummy registration)
   let qbResult = null;
@@ -1502,7 +1614,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
         }
       } catch (_) { }
 
-      return {
+      return cacheAndReturn({
         phone: '',
         originalPhone: qbResult.mobile || '9000000000',
         source: 'Hospital HIS (Fake / ZPATIENT)',
@@ -1510,7 +1622,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
         isFake: true,
         patientType: 'ZPATIENT',
         patientName: qbResult.name || ''
-      };
+      });
     }
   } catch (_) { }
 
@@ -1524,7 +1636,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
         { projection: { phone: 1, name: 1, city: 1, ageGender: 1, isFake: 1, patientType: 1 } }
       );
       if (patientDoc && (patientDoc.isFake || patientDoc.patientType === 'ZPATIENT')) {
-        return {
+        return cacheAndReturn({
           phone: '',
           originalPhone: '9000000000',
           source: 'Hospital HIS (Fake / ZPATIENT)',
@@ -1532,7 +1644,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
           isFake: true,
           patientType: 'ZPATIENT',
           patientName: patientDoc.name || ''
-        };
+        });
       }
 
       const pastStudy = await db.collection('studies').findOne(
@@ -1540,14 +1652,14 @@ async function resolvePatientPhone(patientId, studyDate = null) {
         { projection: { patientPhone: 1, isFakePatient: 1, patientType: 1 } }
       );
       if (pastStudy && (pastStudy.isFakePatient || pastStudy.patientType === 'ZPATIENT')) {
-        return {
+        return cacheAndReturn({
           phone: '',
           originalPhone: '9000000000',
           source: 'Hospital HIS (Fake / ZPATIENT)',
           isDummy: true,
           isFake: true,
           patientType: 'ZPATIENT'
-        };
+        });
       }
 
       const pastLog = await db.collection('whatsapp_logs').findOne(
@@ -1556,22 +1668,22 @@ async function resolvePatientPhone(patientId, studyDate = null) {
       );
       const validPastPhone = (pastLog?.originalPhone || pastLog?.phone || '').replace(/[^0-9]/g, '');
       if (validPastPhone.length >= 10 && !isDummyPhone(validPastPhone)) {
-        return { phone: validPastPhone.slice(-10), source: 'Previous PACS WhatsApp Log' };
+        return cacheAndReturn({ phone: validPastPhone.slice(-10), source: 'Previous PACS WhatsApp Log' });
       }
 
       const validStudyPhone = (pastStudy?.patientPhone || '').replace(/[^0-9]/g, '');
       if (validStudyPhone.length >= 10 && !isDummyPhone(validStudyPhone)) {
-        return { phone: validStudyPhone.slice(-10), source: 'PACS Study Record' };
+        return cacheAndReturn({ phone: validStudyPhone.slice(-10), source: 'PACS Study Record' });
       }
 
       const validPatPhone = (patientDoc?.phone || '').replace(/[^0-9]/g, '');
       if (validPatPhone.length >= 10 && !isDummyPhone(validPatPhone)) {
-        return {
+        return cacheAndReturn({
           phone: validPatPhone.slice(-10),
           source: 'Hospital HIS (Cached)',
           patientName: patientDoc.name || '',
           city: patientDoc.city || ''
-        };
+        });
       }
     }
   } catch (_) { }
@@ -1609,7 +1721,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
       }
     } catch (_) { }
 
-    return {
+    return cacheAndReturn({
       phone: '',
       originalPhone: qbResult.mobile || '9000000000',
       source: 'Hospital HIS (Fake / ZPATIENT)',
@@ -1617,23 +1729,45 @@ async function resolvePatientPhone(patientId, studyDate = null) {
       isFake: true,
       patientType: 'ZPATIENT',
       patientName: qbResult.name || ''
-    };
+    });
   }
 
-  // If QueryBuilder found verified non-dummy mobile number for a real patient, use it directly
+  // If QueryBuilder found verified non-dummy mobile number for a real patient, cache and return directly
   if (qbResult && !qbResult.isFake && qbResult.mobile && !isDummyPhone(qbResult.mobile)) {
-    return {
+    try {
+      const db = await connectDB().catch(() => null);
+      if (db) {
+        await db.collection('patients').updateOne(
+          { patientId: cleanId },
+          {
+            $set: {
+              patientId: cleanId,
+              name: qbResult.name || '',
+              phone: qbResult.mobile,
+              patientType: qbResult.patientType || 'General',
+              updatedAt: new Date()
+            }
+          },
+          { upsert: true }
+        );
+        await db.collection('studies').updateMany(
+          { patientId: cleanId, $or: [{ patientPhone: { $exists: false } }, { patientPhone: '' }] },
+          { $set: { patientPhone: qbResult.mobile } }
+        );
+      }
+    } catch (_) { }
+
+    return cacheAndReturn({
       phone: qbResult.mobile,
       source: 'Hospital HIS (OP Visit Registry)',
       isDummy: false,
       isFake: false,
       patientType: qbResult.patientType || 'General',
       patientName: qbResult.name || ''
-    };
+    });
   }
 
   // 3. Query Central Hospital HIS WebService API (Fo_Patient_Detail_15SE)
-  // Endpoints: reverse tunnel on 172.19.0.1:18080 (VPS docker), 127.0.0.1:18080, or direct LAN 192.168.103.37
   const hisEndpoints = [
     process.env.HIS_API_URL,
     'http://172.19.0.1:18080/BB15SE/FrontOfficeCS/FOWebService.asmx/GetJSONData',
@@ -1642,9 +1776,12 @@ async function resolvePatientPhone(patientId, studyDate = null) {
   ].filter(Boolean);
 
   for (const endpoint of hisEndpoints) {
+    const blockedUntil = hisUnreachableUntil.get(endpoint) || 0;
+    if (blockedUntil > Date.now()) continue;
+
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 3500);
+      const timeout = setTimeout(() => controller.abort(), 2000);
       const payload = {
         parameters: [{ regNo: cleanId }, { CompanyId: "1" }],
         SPName: "Fo_Patient_Detail_15SE",
@@ -1659,6 +1796,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
       clearTimeout(timeout);
 
       if (res.ok) {
+        hisUnreachableUntil.delete(endpoint);
         const data = await res.json();
         let rawItems = [];
         if (data.d) {
@@ -1706,7 +1844,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
               }
             } catch (_) { }
 
-            return {
+            return cacheAndReturn({
               phone: cleanMobile,
               source: isDummyPhone(cleanMobile) ? 'Hospital HIS (Dummy Entry)' : 'Hospital HIS (Live Registry)',
               isDummy: isDummyPhone(cleanMobile),
@@ -1718,30 +1856,40 @@ async function resolvePatientPhone(patientId, studyDate = null) {
               city: item.cCity || '',
               address: item.cAddress1 || '',
               pincode: item.cPinCode || ''
-            };
+            });
           }
         }
+      } else {
+        hisUnreachableUntil.set(endpoint, Date.now() + 2 * 60 * 1000);
       }
-    } catch (_) { }
+    } catch (_) {
+      hisUnreachableUntil.set(endpoint, Date.now() + 5 * 60 * 1000);
+    }
   }
 
   // 4. Fallback: Query hospital OP EMR (op_reports in op-lab-mongo on port 3021)
-  try {
-    const { MongoClient } = require('mongodb');
-    const opClient = new MongoClient('mongodb://172.19.0.1:3021/op-lab-reports', { serverSelectionTimeoutMS: 1500 });
-    await opClient.connect();
-    const opRec = await opClient.db().collection('op_reports').findOne(
-      { regNo: cleanId, mobile: { $exists: true, $ne: '' } },
-      { projection: { mobile: 1, name: 1 } }
-    );
-    await opClient.close();
-    const validOpPhone = (opRec?.mobile || '').replace(/[^0-9]/g, '');
-    if (validOpPhone.length >= 10 && !isDummyPhone(validOpPhone)) {
-      return { phone: validOpPhone.slice(-10), source: 'Hospital OP EMR Registry' };
+  const opMongoUri = 'mongodb://172.19.0.1:3021/op-lab-reports';
+  if ((hisUnreachableUntil.get(opMongoUri) || 0) <= Date.now()) {
+    try {
+      const { MongoClient } = require('mongodb');
+      const opClient = new MongoClient(opMongoUri, { serverSelectionTimeoutMS: 1200, connectTimeoutMS: 1200 });
+      await opClient.connect();
+      hisUnreachableUntil.delete(opMongoUri);
+      const opRec = await opClient.db().collection('op_reports').findOne(
+        { regNo: cleanId, mobile: { $exists: true, $ne: '' } },
+        { projection: { mobile: 1, name: 1 } }
+      );
+      await opClient.close();
+      const validOpPhone = (opRec?.mobile || '').replace(/[^0-9]/g, '');
+      if (validOpPhone.length >= 10 && !isDummyPhone(validOpPhone)) {
+        return cacheAndReturn({ phone: validOpPhone.slice(-10), source: 'Hospital OP EMR Registry' });
+      }
+    } catch (_) {
+      hisUnreachableUntil.set(opMongoUri, Date.now() + 5 * 60 * 1000);
     }
-  } catch (_) { }
+  }
 
-  return null;
+  return cacheAndReturn(null);
 }
 
 // Log WhatsApp dispatch event to MongoDB collection 'whatsapp_logs'
@@ -2194,12 +2342,16 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
     let fixedTestPhone = '7200504251';
     let testPatientId = '4867768';
     let templateName = process.env.WATI_TEMPLATE_ID || 'pacs_reports_new';
+    let apiEndpoint = process.env.API_ENDPOINT || '';
+    let watiAccessToken = process.env.WATI_ACCESS_TOKEN || '';
     if (db) {
       const saved = await db.collection('settings').findOne({ _id: 'whatsapp_config' });
       if (saved) {
         fixedTestPhone = saved.fixedTestPhone || fixedTestPhone;
         testPatientId = saved.testPatientId || testPatientId;
         templateName = saved.templateName || templateName;
+        if (saved.apiEndpoint) apiEndpoint = saved.apiEndpoint;
+        if (saved.watiAccessToken) watiAccessToken = saved.watiAccessToken;
       }
     }
 
@@ -2219,9 +2371,12 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
       return res.status(503).json({ success: false, error: 'Database unavailable to find patient study.' });
     }
 
-    // 1. Find study for this patient ID (prefer completed study with hasFinalPdf)
+    // 1. Find study for this patient ID (prefer completed study with FINAL status or hasFinalPdf)
     let study = await db.collection('studies')
-      .find({ patientId: targetPatientId, hasFinalPdf: true })
+      .find({
+        patientId: targetPatientId,
+        $or: [{ hasFinalPdf: true }, { status: 'FINAL' }]
+      })
       .sort({ studyDate: -1, studyTime: -1 })
       .limit(1)
       .next();
@@ -2234,8 +2389,8 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
         .next();
     }
 
-    if (!study) {
-      // Graceful fallback: find the most recent study with a signed Final PDF in MongoDB
+    if (!study && !req.body?.patientId) {
+      // Graceful fallback only when caller didn't explicitly specify a Patient ID
       study = await db.collection('studies')
         .find({ hasFinalPdf: true })
         .sort({ studyDate: -1, studyTime: -1 })
@@ -2250,42 +2405,23 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
       });
     }
 
-    // 2. Strict Final PDF Guard: Ensure Final_*.pdf actually exists
+    // 2. Strict Finalized Guard: Ensure study is finalized and PDF is available/convertible from PACS Final doc
     const studyUid = study.studyUid;
     const safeStudy = studyUid.replace(/[^a-zA-Z0-9._-]/g, '');
-    const localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
-    let hasFinalPdf = fs.existsSync(localPdfPath);
+    const isFinalized = (study.status || '').toUpperCase() === 'FINAL' ||
+      Boolean(study.finalizedBy && String(study.finalizedBy).trim()) ||
+      Boolean(study.hasFinalPdf || study.hasFinalDoc);
 
-    if (!hasFinalPdf) {
-      const remotePdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.pdf`;
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
-        const pdfRes = await fetch(remotePdfUrl, { method: 'HEAD', signal: controller.signal });
-        clearTimeout(timeout);
-        if (pdfRes.ok) {
-          hasFinalPdf = true;
-        }
-      } catch (e) { }
+    let pdfResult = null;
+    if (isFinalized || fs.existsSync(path.join(REPORT_DIR, `Final_${safeStudy}.pdf`))) {
+      pdfResult = await ensureStudyPdf(studyUid, study);
     }
 
-    if (!hasFinalPdf) {
+    if (!pdfResult || !pdfResult.fileToServe || !fs.existsSync(pdfResult.fileToServe)) {
       return res.status(422).json({
         success: false,
-        error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) report is NOT COMPLETED: Only a Word draft (.doc) or no final file was found in PACS D:\\ drive. WhatsApp test mode strictly requires a signed Final PDF (Final_${safeStudy}.pdf).`
+        error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) report is NOT COMPLETED: No finalized Final PDF or Final Word report was ready in PACS storage.`
       });
-    }
-
-    // Pre-cache the real Final PDF locally so it streams instantly to WATI
-    if (!fs.existsSync(localPdfPath)) {
-      const remotePdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.pdf`;
-      try {
-        const pdfRes = await fetch(remotePdfUrl);
-        if (pdfRes.ok) {
-          const buf = Buffer.from(await pdfRes.arrayBuffer());
-          await fsp.writeFile(localPdfPath, buf);
-        }
-      } catch (e) { }
     }
 
     const patientName = study.patientName || 'Patient';
@@ -2303,7 +2439,9 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
       patientId: targetPatientId,
       studyDate,
       pdfUrl: reportPdfUrl,
-      templateName
+      templateName,
+      apiEndpoint,
+      watiAccessToken
     });
 
     if (result.success) {
@@ -2391,6 +2529,33 @@ app.post('/api/admin/all-settings', requireAuth('canManageUsers'), async (req, r
     if (updated.storage?.maxCacheGb) {
       MAX_CACHE_GB = parseFloat(updated.storage.maxCacheGb) || 100;
       MAX_CACHE_BYTES = MAX_CACHE_GB * 1024 * 1024 * 1024;
+    }
+    if (updated.whatsapp && typeof updated.whatsapp === 'object') {
+      try {
+        const db = await connectDB().catch(() => null);
+        if (db) {
+          const w = updated.whatsapp;
+          const waSync = { updatedAt: new Date(), updatedBy: req.user?.username || 'admin' };
+          if (w.testMode !== undefined) waSync.testMode = Boolean(w.testMode);
+          if (w.fixedTestPhone) waSync.fixedTestPhone = String(w.fixedTestPhone).replace(/[^0-9]/g, '');
+          if (w.testPatientId !== undefined) waSync.testPatientId = String(w.testPatientId).trim();
+          if (w.autoRetryEnabled !== undefined) waSync.autoRetryEnabled = Boolean(w.autoRetryEnabled);
+          if (w.autoRetryIntervalMinutes !== undefined) waSync.autoRetryIntervalMinutes = Math.max(1, parseInt(w.autoRetryIntervalMinutes, 10) || 15);
+          if (w.maxAutoRetries !== undefined) waSync.maxAutoRetries = Math.max(1, parseInt(w.maxAutoRetries, 10) || 3);
+          if (w.templateName) waSync.templateName = String(w.templateName).trim();
+          if (w.apiEndpoint) waSync.apiEndpoint = String(w.apiEndpoint).trim();
+          if (w.watiAccessToken) waSync.watiAccessToken = String(w.watiAccessToken).trim();
+          if (w.publicUrl !== undefined) waSync.publicUrl = String(w.publicUrl).trim();
+          if (w.autoSendFinalized !== undefined) waSync.autoSendFinalized = Boolean(w.autoSendFinalized);
+          if (w.autoSendLookbackDays !== undefined) waSync.autoSendLookbackDays = Math.max(1, Math.min(30, parseInt(w.autoSendLookbackDays, 10) || 7));
+          if (w.excludeXrayWhatsApp !== undefined) waSync.excludeXrayWhatsApp = Boolean(w.excludeXrayWhatsApp);
+          await db.collection('settings').updateOne(
+            { _id: 'whatsapp_config' },
+            { $set: waSync },
+            { upsert: true }
+          );
+        }
+      } catch (_) { }
     }
 
     res.json({ success: true, message: 'Settings successfully saved and applied to runtime.', settings: updated });
@@ -2731,7 +2896,9 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
       patientId,
       studyDate,
       pdfUrl: reportPdfUrl,
-      templateName: whatsappConfig.templateName
+      templateName: whatsappConfig.templateName,
+      apiEndpoint: whatsappConfig.apiEndpoint,
+      watiAccessToken: whatsappConfig.watiAccessToken
     });
 
     if (result.success) {
@@ -2814,22 +2981,47 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
 async function retryWhatsAppDispatchCore(db, logDoc, triggeredBy = 'system') {
   try {
     const { studyUid, phone, patientName, studyName, patientId, studyDate } = logDoc;
-    const safeStudy = String(studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
-    const localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
-    let hasFinalPdf = fs.existsSync(localPdfPath);
 
-    if (!hasFinalPdf) {
-      const remotePdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.pdf`;
-      const pdfRes = await fetch(remotePdfUrl).catch(() => null);
-      if (pdfRes && pdfRes.ok) {
-        const buf = Buffer.from(await pdfRes.arrayBuffer());
-        await fsp.writeFile(localPdfPath, buf);
-        hasFinalPdf = true;
-      }
+    // Load WhatsApp configuration for X-Ray guard and WATI credentials
+    const savedConfig = db ? await db.collection('settings').findOne({ _id: 'whatsapp_config' }) : null;
+    const whatsappConfig = {
+      excludeXrayWhatsApp: savedConfig?.excludeXrayWhatsApp !== false,
+      templateName: savedConfig?.templateName || process.env.WATI_TEMPLATE_ID || 'pacs_reports_new',
+      apiEndpoint: savedConfig?.apiEndpoint || process.env.API_ENDPOINT || '',
+      watiAccessToken: savedConfig?.watiAccessToken || process.env.WATI_ACCESS_TOKEN || ''
+    };
+
+    const studyDoc = db ? await db.collection('studies').findOne({ studyUid }) : null;
+    if (whatsappConfig.excludeXrayWhatsApp && !logDoc.force && isXrayStudy(studyDoc || { modality: logDoc.modality, studyName })) {
+      const errMsg = `Retry blocked: X-Ray examinations (${logDoc.modality || 'X-Ray'}) are configured to be excluded from WhatsApp delivery.`;
+      await db.collection('whatsapp_logs').updateOne(
+        { _id: logDoc._id },
+        {
+          $set: {
+            lastRetryAt: new Date(),
+            status: 'FAILED',
+            lastError: errMsg,
+            statusDetails: errMsg
+          },
+          $inc: { retryCount: 1 },
+          $push: {
+            retryHistory: {
+              at: new Date(),
+              triggeredBy,
+              success: false,
+              error: errMsg
+            }
+          }
+        }
+      );
+      return { success: false, error: errMsg };
     }
 
+    const pdfResult = await ensureStudyPdf(studyUid, studyDoc);
+    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe));
+
     if (!hasFinalPdf) {
-      const errMsg = 'Final PDF report (Final_*.pdf) not found in PACS storage.';
+      const errMsg = 'Final report PDF could not be located or converted from PACS storage.';
       await db.collection('whatsapp_logs').updateOne(
         { _id: logDoc._id },
         {
@@ -2861,7 +3053,10 @@ async function retryWhatsAppDispatchCore(db, logDoc, triggeredBy = 'system') {
       studyName,
       patientId,
       studyDate,
-      pdfUrl: reportPdfUrl
+      pdfUrl: reportPdfUrl,
+      templateName: whatsappConfig.templateName,
+      apiEndpoint: whatsappConfig.apiEndpoint,
+      watiAccessToken: whatsappConfig.watiAccessToken
     });
 
     const isSuccess = !!result.success;
@@ -3146,7 +3341,9 @@ async function runAutoSendFinalizedWorker() {
         patientId: study.patientId,
         studyDate: study.studyDate,
         pdfUrl: reportPdfUrl,
-        templateName: configDoc.templateName || 'pacs_reports_new'
+        templateName: configDoc.templateName || 'pacs_reports_new',
+        apiEndpoint: configDoc.apiEndpoint,
+        watiAccessToken: configDoc.watiAccessToken
       });
 
       const isSuccess = !!result.success;
@@ -3217,13 +3414,26 @@ app.post('/api/whatsapp/resolve-phones', requireAuth('canViewReports'), async (r
       }
     });
 
+    // Deduplicate HIS/EMR lookups by patientId with bounded concurrency (max 6)
+    const uniquePatientIds = [...new Set(items.map(i => String(i.patientId || '').trim()).filter(Boolean))];
+    const dateByPatientId = new Map();
+    items.forEach(i => {
+      const pid = String(i.patientId || '').trim();
+      if (pid && !dateByPatientId.has(pid)) dateByPatientId.set(pid, i.studyDate);
+    });
+
+    const phoneMap = new Map();
+    await runWithConcurrency(uniquePatientIds, 6, async (pid) => {
+      const info = await resolvePatientPhone(pid, dateByPatientId.get(pid));
+      phoneMap.set(pid, info);
+    });
+
     const resolved = {};
     for (const item of items) {
       const studyUid = String(item.studyUid || '');
-      const patientId = String(item.patientId || '');
+      const patientId = String(item.patientId || '').trim();
       const pastLog = logMap.get(studyUid);
-
-      const phoneInfo = await resolvePatientPhone(patientId, item.studyDate);
+      const phoneInfo = patientId ? phoneMap.get(patientId) : null;
 
       resolved[studyUid] = {
         phone: phoneInfo?.phone || (pastLog?.originalPhone || pastLog?.phone || ''),
@@ -3300,9 +3510,11 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
 
     // 4. Modality filter
     if (modality && modality !== 'ALL') {
-      const m = modality.trim();
-      if (m.includes('/')) {
-        const parts = m.split('/').map(p => p.trim());
+      const m = modality.trim().toUpperCase();
+      if (m === 'OT' || m === 'OTHER') {
+        query.modality = { $nin: ['CT', 'MR', 'MRI', 'CR', 'DX', 'US'] };
+      } else if (m.includes('/')) {
+        const parts = m.split('/').map(p => p.trim()).filter(Boolean);
         query.modality = { $in: parts.map(p => new RegExp('^' + p, 'i')) };
       } else {
         query.modality = new RegExp('^' + m, 'i');
@@ -3315,65 +3527,60 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
       query.studyName = sRegex;
     }
 
-    // 6. Date & Custom Date Range filter
+    // 6. Date & Custom Date Range filter (using Asia/Kolkata +05:30 day boundaries)
+    const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+    const parseIstDayBounds = (dateStr) => {
+      if (!dateStr) return null;
+      const m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) {
+        const start = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00.000+05:30`);
+        const end = new Date(`${m[1]}-${m[2]}-${m[3]}T23:59:59.999+05:30`);
+        return { start, end };
+      }
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return null;
+      return { start: d, end: new Date(d.getTime() + 86399999) };
+    };
+    const nowIstDateStr = () => new Date(Date.now() + IST_OFFSET_MS).toISOString().split('T')[0];
+
     if (dateRange && dateRange !== 'all') {
-      const now = new Date();
-      let start = new Date();
-      let end = new Date();
+      const todayIstStr = nowIstDateStr();
+      const todayBounds = parseIstDayBounds(todayIstStr);
 
       if (dateRange === 'today') {
-        start.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
-        query.dispatchedAt = { $gte: start, $lte: end };
+        query.dispatchedAt = { $gte: todayBounds.start, $lte: todayBounds.end };
       } else if (dateRange === 'yesterday') {
-        start.setDate(start.getDate() - 1);
-        start.setHours(0, 0, 0, 0);
-        end.setDate(end.getDate() - 1);
-        end.setHours(23, 59, 59, 999);
-        query.dispatchedAt = { $gte: start, $lte: end };
+        const yStr = new Date(Date.now() + IST_OFFSET_MS - 86400000).toISOString().split('T')[0];
+        const yBounds = parseIstDayBounds(yStr);
+        query.dispatchedAt = { $gte: yBounds.start, $lte: yBounds.end };
       } else if (dateRange === '7days' || dateRange === 'last7days') {
-        start.setDate(start.getDate() - 7);
-        start.setHours(0, 0, 0, 0);
-        query.dispatchedAt = { $gte: start };
+        const startStr = new Date(Date.now() + IST_OFFSET_MS - 7 * 86400000).toISOString().split('T')[0];
+        query.dispatchedAt = { $gte: parseIstDayBounds(startStr).start };
       } else if (dateRange === '30days' || dateRange === '1month' || dateRange === 'last1month') {
-        start.setDate(start.getDate() - 30);
-        start.setHours(0, 0, 0, 0);
-        query.dispatchedAt = { $gte: start };
+        const startStr = new Date(Date.now() + IST_OFFSET_MS - 30 * 86400000).toISOString().split('T')[0];
+        query.dispatchedAt = { $gte: parseIstDayBounds(startStr).start };
       } else if (dateRange === 'thisMonth') {
-        start = new Date(now.getFullYear(), now.getMonth(), 1);
-        query.dispatchedAt = { $gte: start };
+        const [yr, mo] = todayIstStr.split('-');
+        query.dispatchedAt = { $gte: parseIstDayBounds(`${yr}-${mo}-01`).start };
       } else if (dateRange === '1year' || dateRange === '365days' || dateRange === 'last1year') {
-        start.setDate(start.getDate() - 365);
-        start.setHours(0, 0, 0, 0);
-        query.dispatchedAt = { $gte: start };
-      } else if (dateRange === 'custom' || (startDate && endDate)) {
+        const startStr = new Date(Date.now() + IST_OFFSET_MS - 365 * 86400000).toISOString().split('T')[0];
+        query.dispatchedAt = { $gte: parseIstDayBounds(startStr).start };
+      } else if (dateRange === 'custom' || startDate || endDate) {
         const dateFilter = {};
-        if (startDate) {
-          const s = new Date(startDate);
-          s.setHours(0, 0, 0, 0);
-          if (!isNaN(s.getTime())) dateFilter.$gte = s;
-        }
-        if (endDate) {
-          const e = new Date(endDate);
-          e.setHours(23, 59, 59, 999);
-          if (!isNaN(e.getTime())) dateFilter.$lte = e;
-        }
+        const sBounds = parseIstDayBounds(startDate);
+        const eBounds = parseIstDayBounds(endDate);
+        if (sBounds) dateFilter.$gte = sBounds.start;
+        if (eBounds) dateFilter.$lte = eBounds.end;
         if (Object.keys(dateFilter).length > 0) {
           query.dispatchedAt = dateFilter;
         }
       }
     } else if (startDate || endDate) {
       const dateFilter = {};
-      if (startDate) {
-        const s = new Date(startDate);
-        s.setHours(0, 0, 0, 0);
-        if (!isNaN(s.getTime())) dateFilter.$gte = s;
-      }
-      if (endDate) {
-        const e = new Date(endDate);
-        e.setHours(23, 59, 59, 999);
-        if (!isNaN(e.getTime())) dateFilter.$lte = e;
-      }
+      const sBounds = parseIstDayBounds(startDate);
+      const eBounds = parseIstDayBounds(endDate);
+      if (sBounds) dateFilter.$gte = sBounds.start;
+      if (eBounds) dateFilter.$lte = eBounds.end;
       if (Object.keys(dateFilter).length > 0) {
         query.dispatchedAt = dateFilter;
       }

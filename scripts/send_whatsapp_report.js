@@ -5,17 +5,19 @@ const path = require('path');
 
 dotenv.config({ path: path.join(__dirname, '../.env') });
 
-const endpoint = (process.env.API_ENDPOINT || 'https://live-mt-server.wati.io/10190409').replace(/\/+$/, '');
-const token = process.env.WATI_ACCESS_TOKEN;
+const defaultEndpoint = (process.env.API_ENDPOINT || 'https://live-mt-server.wati.io/10190409').replace(/\/+$/, '');
+const defaultToken = process.env.WATI_ACCESS_TOKEN;
 const defaultTemplate = process.env.WATI_TEMPLATE_ID || 'pacs_reports_new';
 
-async function sendWhatsAppReport({ phone, patientName, studyName, patientId, studyDate, pdfUrl, templateName }) {
+async function sendWhatsAppReport({ phone, patientName, studyName, patientId, studyDate, pdfUrl, templateName, apiEndpoint, watiAccessToken }) {
+  const endpoint = String(apiEndpoint || defaultEndpoint || '').replace(/\/+$/, '');
+  const token = String(watiAccessToken || defaultToken || '').trim();
   if (!token) {
-    throw new Error('WATI_ACCESS_TOKEN is not defined in .env');
+    throw new Error('WATI_ACCESS_TOKEN is not defined in settings or .env');
   }
 
   const activeTemplate = templateName || defaultTemplate;
-  let formattedPhone = phone.replace(/[^0-9]/g, '');
+  let formattedPhone = String(phone || '').replace(/[^0-9]/g, '');
   if (formattedPhone.length === 10) {
     formattedPhone = `91${formattedPhone}`;
   }
