@@ -2510,6 +2510,20 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
 app.get('/api/admin/all-settings', requireAuth('canManageUsers'), async (req, res) => {
   try {
     const settings = await settingsManager.getSettings();
+    try {
+      const db = await connectDB().catch(() => null);
+      if (db) {
+        const waDoc = await db.collection('settings').findOne({ _id: 'whatsapp_config' });
+        if (waDoc) {
+          const { _id, updatedAt, updatedBy, ...waFields } = waDoc;
+          settings.whatsapp = {
+            ...(settings.whatsapp || {}),
+            ...waFields,
+            publicUrl: publicReportBaseUrl || waFields.publicUrl || settings.whatsapp?.publicUrl || ''
+          };
+        }
+      }
+    } catch (_) { }
     res.json({ success: true, settings });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
