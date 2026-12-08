@@ -524,9 +524,17 @@ function parseReportFromText(layoutText = '', plainText = '', studyDoc = {}) {
 }
 
 /**
- * Format standard patient PDF download filename: PatientName_PatientID.pdf
+ * Format standard patient PDF download filename using UHID number: <UHID>.pdf
  */
 function formatReportFilename(patientName, patientId, defaultStudy = 'Document') {
+  let id = (patientId || '')
+    .trim()
+    .replace(/[^\w-]/g, '');
+
+  if (id) {
+    return `${id}.pdf`;
+  }
+
   let name = (patientName || '')
     .trim()
     .replace(/\^/g, ' ')
@@ -534,16 +542,8 @@ function formatReportFilename(patientName, patientId, defaultStudy = 'Document')
     .trim()
     .replace(/\s+/g, '_');
 
-  let id = (patientId || '')
-    .trim()
-    .replace(/[^\w-]/g, '');
-
-  if (name && id) {
-    return `${name}_${id}.pdf`;
-  } else if (name) {
+  if (name) {
     return `${name}.pdf`;
-  } else if (id) {
-    return `Patient_${id}.pdf`;
   }
   const cleanStudy = String(defaultStudy).replace(/[^a-zA-Z0-9_-]/g, '');
   return `Report_${cleanStudy || 'Patient'}.pdf`;

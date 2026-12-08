@@ -1192,11 +1192,12 @@ function startPublicTunnel() {
 // In-memory token store for high-speed lookup, backed by MongoDB
 const reportTokens = new Map();
 
-async function createPublicReportToken(studyUid) {
+async function createPublicReportToken(studyUid, patientId = '') {
   const token = crypto.randomBytes(12).toString('hex');
   const safeStudy = String(studyUid).replace(/[^a-zA-Z0-9._-]/g, '');
+  const cleanPatientId = String(patientId || '').trim().replace(/[^\w-]/g, '');
   const expiresAt = new Date(Date.now() + 72 * 3600 * 1000); // 72 hours
-  reportTokens.set(token, { studyUid, safeStudy, expiresAt: expiresAt.getTime() });
+  reportTokens.set(token, { studyUid, safeStudy, patientId: cleanPatientId, expiresAt: expiresAt.getTime() });
 
   try {
     const db = await connectDB().catch(() => null);
@@ -1205,6 +1206,7 @@ async function createPublicReportToken(studyUid) {
         _id: token,
         studyUid,
         safeStudy,
+        patientId: cleanPatientId,
         expiresAt,
         createdAt: new Date()
       });
@@ -1214,12 +1216,30 @@ async function createPublicReportToken(studyUid) {
   return token;
 }
 
-async function getPublicReportPdfUrl(studyUid, req) {
+async function getPublicReportPdfUrl(studyUid, req = null, patientId = '') {
   const safeStudy = String(studyUid).replace(/[^a-zA-Z0-9._-]/g, '');
-  const token = await createPublicReportToken(studyUid);
+  let cleanId = String(patientId || '').trim().replace(/[^\w-]/g, '');
+
+  if (!cleanId) {
+    try {
+      const db = await connectDB().catch(() => null);
+      if (db) {
+        const sDoc = await db.collection('studies').findOne(
+          { $or: [{ studyUid }, { studyInstanceUid: studyUid }, { accessionNumber: studyUid }] },
+          { projection: { patientId: 1 } }
+        );
+        if (sDoc?.patientId) {
+          cleanId = String(sDoc.patientId).trim().replace(/[^\w-]/g, '');
+        }
+      }
+    } catch (_) { }
+  }
+
+  const token = await createPublicReportToken(studyUid, cleanId);
   const base = publicReportBaseUrl || (req ? `${req.protocol}://${req.get('host')}` : `http://127.0.0.1:${PORT}`);
-  // Clean URL ending strictly with .pdf, recognized by Meta WhatsApp document crawlers
-  return `${base}/reports/${token}/Final_${safeStudy}.pdf`;
+  const fileSegment = cleanId ? `${cleanId}.pdf` : `Final_${safeStudy}.pdf`;
+  // Clean URL ending strictly with .pdf, using UHID filename for WhatsApp display
+  return `${base}/reports/${token}/${fileSegment}`;
 }
 
 // Clean Public PDF Endpoint for WhatsApp & Meta Scrapers (Ends strictly in .pdf, includes Content-Length)
@@ -1236,6 +1256,7 @@ app.get('/reports/:token/:filename', async (req, res) => {
           info = {
             studyUid: doc.studyUid,
             safeStudy: doc.safeStudy,
+            patientId: doc.patientId || '',
             expiresAt: new Date(doc.expiresAt).getTime()
           };
           reportTokens.set(token, info);
@@ -2462,7 +2483,7 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
     const patientName = study.patientName || 'Patient';
     const studyName = `${study.study || 'Radiology Investigation'} (${study.modality || ''})`.trim();
     const studyDate = study.studyDate || new Date().toISOString().split('T')[0];
-    const reportPdfUrl = await getPublicReportPdfUrl(studyUid, req);
+    const reportPdfUrl = await getPublicReportPdfUrl(studyUid, req, targetPatientId);
 
     console.log(`[WATI TEST SEND] Dispatching Patient ${patientName} (${targetPatientId}) real PDF: ${reportPdfUrl}`);
 
@@ -2942,7 +2963,7 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
       console.log(`[WATI LIVE MODE ACTIVE] Sending official report for ${patientName} directly to Patient Mobile: ${targetPhone}`);
     }
 
-    const reportPdfUrl = pdfUrl || await getPublicReportPdfUrl(studyUid, req);
+    const reportPdfUrl = pdfUrl || await getPublicReportPdfUrl(studyUid, req, patientId);
     console.log(`[WATI SEND] Delivering report for ${patientName} (${patientId || studyUid}) PDF URL: ${reportPdfUrl}`);
 
     const { sendWhatsAppReport } = require('./scripts/send_whatsapp_report');
@@ -3128,7 +3149,7 @@ async function retryWhatsAppDispatchCore(db, logDoc, triggeredBy = 'system') {
       return { success: false, error: errMsg };
     }
 
-    const reportPdfUrl = await getPublicReportPdfUrl(studyUid);
+    const reportPdfUrl = await getPublicReportPdfUrl(studyUid, null, patientId);
     const { sendWhatsAppReport } = require('./scripts/send_whatsapp_report');
     const result = await sendWhatsAppReport({
       phone,
@@ -3430,7 +3451,7 @@ async function runAutoSendFinalizedWorker() {
       }
 
       console.log(`[Auto-Send Worker] Auto-dispatching finalized report for Patient ${study.patientName} (${study.patientId}) -> ${targetPhone} (Mode: ${isTestMode ? 'TEST' : 'LIVE'})`);
-      const reportPdfUrl = await getPublicReportPdfUrl(study.studyUid);
+      const reportPdfUrl = await getPublicReportPdfUrl(study.studyUid, null, study.patientId);
 
       const { sendWhatsAppReport } = require('./scripts/send_whatsapp_report');
       const result = await sendWhatsAppReport({
