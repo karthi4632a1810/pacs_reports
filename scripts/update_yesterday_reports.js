@@ -28,7 +28,9 @@ require('dotenv').config();
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const { execSync } = require('child_process');
+const util = require('util');
+const { exec } = require('child_process');
+const execAsync = util.promisify(exec);
 const { connectDB, upsertStudies } = require('../db');
 const { renderModernPdf } = require('../reportGenerator');
 
@@ -64,6 +66,7 @@ function parseCliArgs() {
     excludeXray: false,
     dryRun: false,
     skipSync: false,
+    skipSinceMs: 0,
     resolvePhones: false,
     help: false
   };
@@ -100,6 +103,9 @@ function parseCliArgs() {
       options.dryRun = true;
     } else if (arg === '--skip-sync') {
       options.skipSync = true;
+    } else if (arg.startsWith('--skip-since=')) {
+      const ts = Date.parse(arg.split('=')[1].trim());
+      if (!isNaN(ts)) options.skipSinceMs = ts;
     } else if (arg === '--resolve-phones') {
       options.resolvePhones = true;
     }
@@ -279,19 +285,19 @@ async function fetchReportFromPacs(studyUid, safeStudy, includeDrafts = false) {
 /**
  * Convert Word document (.doc) to PDF using LibreOffice headless with isolated profile.
  */
-function convertDocToPdf(localDocPath, localPdfPath) {
+async function convertDocToPdf(localDocPath, localPdfPath) {
   const sofficeBin = fs.existsSync('/usr/bin/soffice') ? '/usr/bin/soffice' : (fs.existsSync('/usr/bin/libreoffice') ? '/usr/bin/libreoffice' : null);
   if (!sofficeBin) return false;
 
   const loProfile = `/tmp/lo_batch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   try {
-    fs.mkdirSync(loProfile, { recursive: true });
-    execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 25000 });
+    await fsp.mkdir(loProfile, { recursive: true });
+    await execAsync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 25000 });
     return fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000;
   } catch (err) {
     return false;
   } finally {
-    fs.rmSync(loProfile, { recursive: true, force: true });
+    await fsp.rm(loProfile, { recursive: true, force: true }).catch(() => {});
   }
 }
 
@@ -307,7 +313,9 @@ async function processStudy(study, index, total, options, db) {
   const localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
   const modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
 
-  const hasCachedModern = !options.force && fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 2000;
+  const modernExists = fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 2000;
+  const modernFreshEnough = modernExists && options.skipSinceMs > 0 && fs.statSync(modernPdfPath).mtimeMs >= options.skipSinceMs;
+  const hasCachedModern = (!options.force && modernExists) || modernFreshEnough;
 
   if (hasCachedModern) {
     return {
@@ -358,7 +366,7 @@ async function processStudy(study, index, total, options, db) {
 
   // 2. If .doc is present, convert to PDF with LibreOffice if PDF doesn't exist
   if (fs.existsSync(localDocPath) && !fs.existsSync(localPdfPath)) {
-    convertDocToPdf(localDocPath, localPdfPath);
+    await convertDocToPdf(localDocPath, localPdfPath);
   }
 
   // 3. Compile modern colourful PDF & HTML report

@@ -1,7 +1,9 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const { execSync, spawn } = require('child_process');
+const util = require('util');
+const { execSync, exec, spawn } = require('child_process');
+const execAsync = util.promisify(exec);
 const QRCode = require('qrcode');
 
 const REPORT_DIR = path.join(__dirname, 'storage/reports');
@@ -1839,19 +1841,19 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
     const tmpDir = path.join('/tmp', `pacs_html_${safeStudy}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
     const loProfile = path.join('/tmp', `lo_prof_${safeStudy}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
     try {
-      fs.mkdirSync(tmpDir, { recursive: true });
-      fs.mkdirSync(loProfile, { recursive: true });
-      execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to html --outdir "${tmpDir}" "${docPath}"`, { timeout: 20000 });
+      await fsp.mkdir(tmpDir, { recursive: true });
+      await fsp.mkdir(loProfile, { recursive: true });
+      await execAsync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to html --outdir "${tmpDir}" "${docPath}"`, { timeout: 20000 });
       const convertedHtmlFile = path.join(tmpDir, `Final_${safeStudy}.html`);
       if (fs.existsSync(convertedHtmlFile)) {
-        const rawConvertedHtml = fs.readFileSync(convertedHtmlFile, 'utf8');
+        const rawConvertedHtml = await fsp.readFile(convertedHtmlFile, 'utf8');
         rawHtmlBody = cleanDocHtml(rawConvertedHtml);
       }
     } catch (docErr) {
       console.warn(`[REPORT GEN] Error converting .doc to HTML for ${studyUid}:`, docErr.message);
     } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-      fs.rmSync(loProfile, { recursive: true, force: true });
+      await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+      await fsp.rm(loProfile, { recursive: true, force: true }).catch(() => {});
     }
   }
 
@@ -1859,11 +1861,11 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
   if (!fs.existsSync(rawPdfPath) && fs.existsSync(docPath) && sofficeBin) {
     const loProfile = path.join('/tmp', `lo_pdf_${safeStudy}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
     try {
-      fs.mkdirSync(loProfile, { recursive: true });
-      execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${docPath}"`, { timeout: 20000 });
+      await fsp.mkdir(loProfile, { recursive: true });
+      await execAsync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${docPath}"`, { timeout: 20000 });
     } catch (_) {
     } finally {
-      fs.rmSync(loProfile, { recursive: true, force: true });
+      await fsp.rm(loProfile, { recursive: true, force: true }).catch(() => {});
     }
   }
 
@@ -1873,7 +1875,7 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
     reportData = parseReportFromPdf(rawPdfPath, studyDoc);
   } else if (fs.existsSync(docPath) && fs.existsSync('/usr/bin/antiword')) {
     try {
-      const text = execSync(`antiword "${docPath}"`, { timeout: 10000 }).toString('utf8');
+      const { stdout: text } = await execAsync(`antiword "${docPath}"`, { timeout: 10000 });
       reportData = parseReportFromText(text, text, studyDoc);
     } catch (_) {}
   }
@@ -1919,10 +1921,10 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
 
   const printCmd = `"${chromeBin}" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --disable-software-rasterizer --no-pdf-header-footer --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}" 2>/dev/null`;
   try {
-    execSync(printCmd, { timeout: 25000, stdio: ['ignore', 'pipe', 'ignore'] });
+    await execAsync(printCmd, { timeout: 25000 });
   } catch (err) {
     // Retry without 2>/dev/null if first attempt fails
-    execSync(`"${chromeBin}" --headless=new --no-sandbox --disable-gpu --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}"`, { timeout: 25000 });
+    await execAsync(`"${chromeBin}" --headless=new --no-sandbox --disable-gpu --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}"`, { timeout: 25000 });
   }
 
   if (fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 1000) {
