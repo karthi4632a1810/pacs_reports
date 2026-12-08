@@ -1836,26 +1836,35 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
   // 1. Try extracting authentic HTML from Word document (.doc)
   let rawHtmlBody = '';
   if (fs.existsSync(docPath) && sofficeBin) {
+    const tmpDir = path.join('/tmp', `pacs_html_${safeStudy}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const loProfile = path.join('/tmp', `lo_prof_${safeStudy}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
     try {
-      const tmpDir = path.join('/tmp', `pacs_html_${safeStudy}_${Date.now()}`);
       fs.mkdirSync(tmpDir, { recursive: true });
-      execSync(`"${sofficeBin}" --headless --convert-to html --outdir "${tmpDir}" "${docPath}"`, { timeout: 20000 });
+      fs.mkdirSync(loProfile, { recursive: true });
+      execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to html --outdir "${tmpDir}" "${docPath}"`, { timeout: 20000 });
       const convertedHtmlFile = path.join(tmpDir, `Final_${safeStudy}.html`);
       if (fs.existsSync(convertedHtmlFile)) {
         const rawConvertedHtml = fs.readFileSync(convertedHtmlFile, 'utf8');
         rawHtmlBody = cleanDocHtml(rawConvertedHtml);
       }
-      fs.rmSync(tmpDir, { recursive: true, force: true });
     } catch (docErr) {
       console.warn(`[REPORT GEN] Error converting .doc to HTML for ${studyUid}:`, docErr.message);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      fs.rmSync(loProfile, { recursive: true, force: true });
     }
   }
 
   // Ensure raw PDF is present for metadata parsing if not already there
   if (!fs.existsSync(rawPdfPath) && fs.existsSync(docPath) && sofficeBin) {
+    const loProfile = path.join('/tmp', `lo_pdf_${safeStudy}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
     try {
-      execSync(`"${sofficeBin}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${docPath}"`, { timeout: 20000 });
-    } catch (_) {}
+      fs.mkdirSync(loProfile, { recursive: true });
+      execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${docPath}"`, { timeout: 20000 });
+    } catch (_) {
+    } finally {
+      fs.rmSync(loProfile, { recursive: true, force: true });
+    }
   }
 
   // Parse patient metadata from raw PDF or doc

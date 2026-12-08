@@ -781,8 +781,14 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
     try {
       const sofficeBin = fs.existsSync('/usr/bin/soffice') ? '/usr/bin/soffice' : (fs.existsSync('/usr/bin/libreoffice') ? '/usr/bin/libreoffice' : null);
       if (sofficeBin) {
-        console.log(`[REPORT] Converting Word doc ${localDocPath} to PDF via ${sofficeBin}...`);
-        execSync(`"${sofficeBin}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 20000 });
+        const loProfile = path.join('/tmp', `lo_srv_${safeStudy}_${Date.now()}`);
+        try {
+          fs.mkdirSync(loProfile, { recursive: true });
+          console.log(`[REPORT] Converting Word doc ${localDocPath} to PDF via ${sofficeBin}...`);
+          execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 20000 });
+        } finally {
+          fs.rmSync(loProfile, { recursive: true, force: true });
+        }
         if (fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000) {
           console.log(`[REPORT] Successfully converted Word doc to PDF: ${localPdfPath} (${fs.statSync(localPdfPath).size} bytes)`);
 

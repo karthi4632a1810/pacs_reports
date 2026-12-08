@@ -236,45 +236,62 @@ function getUidVariants(uid) {
 }
 
 /**
- * Download report from PACS server (.doc or .pdf), trying all candidates and zero-padding variations.
+ * Download finalized report from PACS server (always preferring/fetching Final_*.doc as well
+ * when Final_*.pdf exists so modern template preserves exact Word layout).
  */
-async function fetchReportFromPacs(studyUid, safeStudy) {
+async function fetchReportFromPacs(studyUid, safeStudy, includeDrafts = false) {
   const localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
   const localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
 
   const uidVariants = getUidVariants(studyUid);
 
   for (const variant of uidVariants) {
-    const candidates = [
-      { ext: '.pdf', url: `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/Final_${encodeURIComponent(variant)}.pdf`, dest: localPdfPath },
-      { ext: '.doc', url: `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/Final_${encodeURIComponent(variant)}.doc`, dest: localDocPath },
-      { ext: '.doc', url: `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/${encodeURIComponent(variant)}.doc`, dest: localDocPath },
-      { ext: '.pdf', url: `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/${encodeURIComponent(variant)}.pdf`, dest: localPdfPath }
-    ];
+    const finalPdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/Final_${encodeURIComponent(variant)}.pdf`;
+    const finalDocUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/Final_${encodeURIComponent(variant)}.doc`;
 
-    for (const cand of candidates) {
-      const downloaded = await downloadRemoteFile(cand.url, cand.dest);
-      if (downloaded) {
-        return { success: true, type: cand.ext, path: cand.dest, url: cand.url };
+    const [gotPdf, gotDoc] = await Promise.all([
+      downloadRemoteFile(finalPdfUrl, localPdfPath),
+      downloadRemoteFile(finalDocUrl, localDocPath)
+    ]);
+
+    if (gotPdf || gotDoc) {
+      return {
+        success: true,
+        isFinalSource: true,
+        type: gotDoc ? '.doc' : '.pdf',
+        path: gotDoc ? localDocPath : localPdfPath,
+        url: gotDoc ? finalDocUrl : finalPdfUrl
+      };
+    }
+
+    if (includeDrafts) {
+      const draftDocUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(variant)}/${encodeURIComponent(variant)}.doc`;
+      const gotDraft = await downloadRemoteFile(draftDocUrl, localDocPath);
+      if (gotDraft) {
+        return { success: true, isFinalSource: false, type: '.doc', path: localDocPath, url: draftDocUrl };
       }
     }
   }
 
-  return { success: false };
+  return { success: false, isFinalSource: false };
 }
 
 /**
- * Convert Word document (.doc) to PDF using LibreOffice headless if not already converted.
+ * Convert Word document (.doc) to PDF using LibreOffice headless with isolated profile.
  */
 function convertDocToPdf(localDocPath, localPdfPath) {
   const sofficeBin = fs.existsSync('/usr/bin/soffice') ? '/usr/bin/soffice' : (fs.existsSync('/usr/bin/libreoffice') ? '/usr/bin/libreoffice' : null);
   if (!sofficeBin) return false;
 
+  const loProfile = `/tmp/lo_batch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   try {
-    execSync(`"${sofficeBin}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 25000 });
+    fs.mkdirSync(loProfile, { recursive: true });
+    execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 25000 });
     return fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000;
   } catch (err) {
     return false;
+  } finally {
+    fs.rmSync(loProfile, { recursive: true, force: true });
   }
 }
 
@@ -284,13 +301,11 @@ function convertDocToPdf(localDocPath, localPdfPath) {
 async function processStudy(study, index, total, options, db) {
   const uid = study.studyUid;
   const safeStudy = String(uid).replace(/[^a-zA-Z0-9._-]/g, '');
-  const prefix = `[${String(index + 1).padStart(String(total).length, ' ')}/${total}]`;
   const patientLabel = `${study.patientName || 'Patient'} (${study.patientId || 'UHID'}) - ${study.modality || 'OT'}`;
 
   const localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
   const localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
   const modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
-  const modernHtmlPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.html`);
 
   const hasCachedModern = !options.force && fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 2000;
 
@@ -312,36 +327,37 @@ async function processStudy(study, index, total, options, db) {
     };
   }
 
-  // 1. Check local files or fetch from PACS
+  // 1. Fetch fresh from PACS if forced or if local Final_*.doc is missing
   let fileFound = false;
   let fileType = null;
+  let isFinalSource = String(study.status || '').trim().toUpperCase() === 'FINAL';
 
-  if (!options.force && fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000) {
-    fileFound = true;
-    fileType = '.pdf';
-  } else if (!options.force && fs.existsSync(localDocPath) && fs.statSync(localDocPath).size > 1000) {
+  if (!options.force && fs.existsSync(localDocPath) && fs.statSync(localDocPath).size > 500) {
     fileFound = true;
     fileType = '.doc';
   } else {
-    // Download fresh from PACS
-    const fetchResult = await fetchReportFromPacs(uid, safeStudy);
+    const fetchResult = await fetchReportFromPacs(uid, safeStudy, false);
     if (fetchResult.success) {
       fileFound = true;
       fileType = fetchResult.type;
+      isFinalSource = fetchResult.isFinalSource;
+    } else if (!options.force && fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000) {
+      fileFound = true;
+      fileType = '.pdf';
     }
   }
 
-  if (!fileFound) {
+  if (!fileFound || !isFinalSource) {
     return {
       uid,
       status: 'NO_REPORT',
       label: patientLabel,
-      message: 'No final report (.doc / .pdf) found on PACS server'
+      message: 'No finalized report (Final_*.doc / Final_*.pdf) found on PACS server'
     };
   }
 
   // 2. If .doc is present, convert to PDF with LibreOffice if PDF doesn't exist
-  if (fs.existsSync(localDocPath) && (!fs.existsSync(localPdfPath) || options.force)) {
+  if (fs.existsSync(localDocPath) && !fs.existsSync(localPdfPath)) {
     convertDocToPdf(localDocPath, localPdfPath);
   }
 
@@ -437,9 +453,10 @@ async function main() {
     }
   }
 
-  // Step 2: Fetch target studies from MongoDB
+  // Step 2: Fetch finalized target studies from MongoDB
   const query = {
-    studyDate: { $in: options.targetDates }
+    studyDate: { $in: options.targetDates },
+    status: 'FINAL'
   };
 
   if (options.modality) {
