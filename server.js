@@ -34,7 +34,7 @@ const {
   deleteUser
 } = require('./auth');
 const settingsManager = require('./settingsManager');
-const { parseReportFromPdf, parseReportFromText, generateReportHtml, renderModernPdf, formatReportFilename } = require('./reportGenerator');
+const { parseReportFromPdf, parseReportFromText, generateReportHtml, renderModernPdf, validateFinalClinicalContent, formatReportFilename } = require('./reportGenerator');
 const { registerReportsRoutes } = require('./reportsApi');
 
 const app = express();
@@ -664,30 +664,53 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
   }
   studyDoc = studyDoc || {};
 
+  const studyStatusUpper = String(studyDoc.status || '').trim().toUpperCase();
+  const fetchRemoteFinalDocIfMissing = async () => {
+    if (fs.existsSync(localDocPath) && fs.statSync(localDocPath).size > 500) return true;
+    try {
+      const fDocUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.doc`;
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const r = await fetch(fDocUrl, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length > 500) {
+          await fsp.writeFile(localDocPath, buf);
+          return true;
+        }
+      }
+    } catch (_) { }
+    return false;
+  };
+
   // 1. If Modern PDF already exists and is healthy (>2KB), return immediately
   if (fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 2000) {
+    const isFinalSource = fs.existsSync(localPdfPath) || fs.existsSync(localDocPath) || studyStatusUpper === 'FINAL';
     return {
       localPdfPath: fs.existsSync(localPdfPath) ? localPdfPath : modernPdfPath,
       modernPdfPath,
       fileToServe: modernPdfPath,
+      isFinalSource,
       studyDoc
     };
   }
 
-  // 2. If raw PDF exists locally, compile modern PDF
+  // 2. If raw PDF exists locally, ensure Final_*.doc is also fetched if available for exact Word HTML body
   if (fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000) {
+    await fetchRemoteFinalDocIfMissing();
     try {
       const modern = await renderModernPdf(studyUid, studyDoc);
       if (fs.existsSync(modern) && fs.statSync(modern).size > 1000) {
-        return { localPdfPath, modernPdfPath: modern, fileToServe: modern, studyDoc };
+        return { localPdfPath, modernPdfPath: modern, fileToServe: modern, isFinalSource: true, studyDoc };
       }
     } catch (e) {
       console.warn(`[REPORT] renderModernPdf error for cached raw PDF ${studyUid}:`, e.message);
     }
-    return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, studyDoc };
+    return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, isFinalSource: true, studyDoc };
   }
 
-  // 3. Try fetching Final_*.pdf directly from PACS server
+  // 3. Try fetching Final_*.pdf directly from PACS server (also fetch Final_*.doc so template preserves exact Word layout)
   const remotePdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.pdf`;
   try {
     const controller = new AbortController();
@@ -699,6 +722,7 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
       if (buf.length > 500) {
         await fsp.writeFile(localPdfPath, buf);
         console.log(`[REPORT] Fetched remote PACS Final PDF for ${studyUid} (${buf.length} bytes)`);
+        await fetchRemoteFinalDocIfMissing();
 
         try {
           const db = await connectDB().catch(() => null);
@@ -708,40 +732,42 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
         try {
           const modern = await renderModernPdf(studyUid, studyDoc);
           if (fs.existsSync(modern) && fs.statSync(modern).size > 1000) {
-            return { localPdfPath, modernPdfPath: modern, fileToServe: modern, studyDoc };
+            return { localPdfPath, modernPdfPath: modern, fileToServe: modern, isFinalSource: true, studyDoc };
           }
         } catch (mErr) {
           console.warn(`[REPORT] Modern compile error for ${studyUid}:`, mErr.message);
         }
-        return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, studyDoc };
+        return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, isFinalSource: true, studyDoc };
       }
     }
   } catch (pdfFetchErr) {
     // Non-fatal, check for Word doc below
   }
 
-  // 4. Fallback: Check for Word document (.doc) on PACS server
+  // 4. Fallback: Check for Word document (.doc) on PACS server (Final_*.doc first, then draft <uid>.doc)
   const docUrls = [
-    `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.doc`,
-    `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/${encodeURIComponent(studyUid)}.doc`
+    { url: `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.doc`, isFinal: true },
+    { url: `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/${encodeURIComponent(studyUid)}.doc`, isFinal: studyStatusUpper === 'FINAL' }
   ];
 
   let docDownloaded = false;
+  let isFinalSource = fs.existsSync(localDocPath) || studyStatusUpper === 'FINAL';
   if (fs.existsSync(localDocPath) && fs.statSync(localDocPath).size > 1000) {
     docDownloaded = true;
   } else {
-    for (const dUrl of docUrls) {
+    for (const dEntry of docUrls) {
       try {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 6000);
-        const res = await fetch(dUrl, { signal: controller.signal });
+        const res = await fetch(dEntry.url, { signal: controller.signal });
         clearTimeout(timeout);
         if (res.ok) {
           const buf = Buffer.from(await res.arrayBuffer());
           if (buf.length > 500) {
             await fsp.writeFile(localDocPath, buf);
             docDownloaded = true;
-            console.log(`[REPORT] Fetched remote PACS Word document for ${studyUid} from ${dUrl} (${buf.length} bytes)`);
+            isFinalSource = dEntry.isFinal;
+            console.log(`[REPORT] Fetched remote PACS Word document for ${studyUid} from ${dEntry.url} (${buf.length} bytes, final=${isFinalSource})`);
             break;
           }
         }
@@ -762,18 +788,18 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
 
           try {
             const db = await connectDB().catch(() => null);
-            if (db) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
+            if (db && isFinalSource) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
           } catch (_) { }
 
           try {
             const modern = await renderModernPdf(studyUid, studyDoc);
             if (fs.existsSync(modern) && fs.statSync(modern).size > 1000) {
-              return { localPdfPath, modernPdfPath: modern, fileToServe: modern, studyDoc };
+              return { localPdfPath, modernPdfPath: modern, fileToServe: modern, isFinalSource, studyDoc };
             }
           } catch (mErr) {
             console.warn(`[REPORT] Modern compile error from converted doc for ${studyUid}:`, mErr.message);
           }
-          return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, studyDoc };
+          return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, isFinalSource, studyDoc };
         }
       }
     } catch (convErr) {
@@ -801,9 +827,9 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
               await fsp.copyFile(modernPdfPath, localPdfPath).catch(() => { });
               try {
                 const db = await connectDB().catch(() => null);
-                if (db) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
+                if (db && isFinalSource) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
               } catch (_) { }
-              return { localPdfPath, modernPdfPath: modernPdfPath, fileToServe: modernPdfPath, studyDoc };
+              return { localPdfPath, modernPdfPath: modernPdfPath, fileToServe: modernPdfPath, isFinalSource, studyDoc };
             }
           }
         }
@@ -2417,10 +2443,19 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
       pdfResult = await ensureStudyPdf(studyUid, study);
     }
 
-    if (!pdfResult || !pdfResult.fileToServe || !fs.existsSync(pdfResult.fileToServe)) {
+    if (!pdfResult || !pdfResult.fileToServe || !fs.existsSync(pdfResult.fileToServe) || pdfResult.isFinalSource === false) {
       return res.status(422).json({
         success: false,
-        error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) report is NOT COMPLETED: No finalized Final PDF or Final Word report was ready in PACS storage.`
+        error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) report is NOT COMPLETED: Only a draft or no Final report was found in PACS storage.`
+      });
+    }
+
+    const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || studyUid);
+    if (!contentCheck.valid && req.body?.force !== true) {
+      return res.status(422).json({
+        success: false,
+        isEmptyOrStub: true,
+        error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) has an empty or stub Final doc (${contentCheck.reason}: "${contentCheck.preview || ''}"). WhatsApp test send blocked.`
       });
     }
 
@@ -2877,14 +2912,23 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
       });
     }
 
-    // 3. Strict Final PDF Guard: Ensure PDF exists or auto-convert from PACS Final Word doc
+    // 3. Strict Final PDF & Clinical Content Guard: Ensure Final PDF exists and is non-empty/non-stub
     const pdfResult = await ensureStudyPdf(studyUid, studyDoc);
-    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe));
+    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe) && pdfResult.isFinalSource !== false);
 
     if (!hasFinalPdf) {
       return res.status(422).json({
         success: false,
-        error: 'Report is NOT COMPLETED: No finalized report was found on PACS server. WhatsApp delivery is restricted to completed Final PDF reports.'
+        error: 'Report is NOT COMPLETED: Only a draft or no finalized report was found on PACS server. WhatsApp delivery is restricted to completed Final reports.'
+      });
+    }
+
+    const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || studyUid);
+    if (!contentCheck.valid && req.body?.force !== true) {
+      return res.status(422).json({
+        success: false,
+        isEmptyOrStub: true,
+        error: `Dispatch blocked: Report contains empty or placeholder text only (${contentCheck.reason}${contentCheck.preview ? `: "${contentCheck.preview}"` : ''}).`
       });
     }
 
@@ -3031,10 +3075,36 @@ async function retryWhatsAppDispatchCore(db, logDoc, triggeredBy = 'system') {
     }
 
     const pdfResult = await ensureStudyPdf(studyUid, studyDoc);
-    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe));
+    const hasFinalPdf = Boolean(pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe) && pdfResult.isFinalSource !== false);
 
     if (!hasFinalPdf) {
-      const errMsg = 'Final report PDF could not be located or converted from PACS storage.';
+      const errMsg = 'Final report PDF/doc could not be located or study is still a draft.';
+      await db.collection('whatsapp_logs').updateOne(
+        { _id: logDoc._id },
+        {
+          $set: {
+            lastRetryAt: new Date(),
+            status: 'FAILED',
+            lastError: errMsg,
+            statusDetails: errMsg
+          },
+          $inc: { retryCount: 1 },
+          $push: {
+            retryHistory: {
+              at: new Date(),
+              triggeredBy,
+              success: false,
+              error: errMsg
+            }
+          }
+        }
+      );
+      return { success: false, error: errMsg };
+    }
+
+    const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || studyUid);
+    if (!contentCheck.valid && !logDoc.force) {
+      const errMsg = `Retry blocked: Report body is empty or placeholder stub (${contentCheck.reason}).`;
       await db.collection('whatsapp_logs').updateOne(
         { _id: logDoc._id },
         {
@@ -3324,10 +3394,10 @@ async function runAutoSendFinalizedWorker() {
         continue;
       }
 
-      // Ensure PDF is generated/cached (converting Word .doc on the fly if needed)
+      // Ensure PDF is generated/cached (converting Final Word .doc on the fly if needed)
       const pdfResult = await ensureStudyPdf(study.studyUid, study);
-      if (!pdfResult || !pdfResult.fileToServe || !fs.existsSync(pdfResult.fileToServe)) {
-        console.warn(`[Auto-Send Worker] Report PDF not ready yet for study ${study.studyUid}`);
+      if (!pdfResult || !pdfResult.fileToServe || !fs.existsSync(pdfResult.fileToServe) || pdfResult.isFinalSource === false) {
+        console.warn(`[Auto-Send Worker] Final report PDF not ready yet for study ${study.studyUid}`);
         const attempts = (study.autoSendAttempts || 0) + 1;
         if (attempts >= 5) {
           await db.collection('studies').updateOne(
@@ -3340,6 +3410,22 @@ async function runAutoSendFinalizedWorker() {
             { $set: { autoSendAttempts: attempts } }
           );
         }
+        continue;
+      }
+
+      const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || study.studyUid);
+      if (!contentCheck.valid) {
+        console.log(`[Auto-Send Worker] Skipping study ${study.studyUid}: Empty/stub report (${contentCheck.reason}: "${contentCheck.preview || ''}")`);
+        await db.collection('studies').updateOne(
+          { studyUid: study.studyUid },
+          {
+            $set: {
+              autoSendSkipped: true,
+              autoSendSkipReason: 'EMPTY_OR_STUB_DOC',
+              autoSendSkipDetails: `${contentCheck.reason}: ${contentCheck.preview || 'no clinical body'}`
+            }
+          }
+        );
         continue;
       }
 

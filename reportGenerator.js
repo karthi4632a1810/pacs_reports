@@ -121,7 +121,8 @@ function cleanDocHtml(html) {
 }
 
 /**
- * Extracts authentic clinical content from a raw PACS PDF when no Word .doc is available.
+ * Extracts exact authentic clinical lines from a raw PACS PDF when no Word .doc is available.
+ * Only strips the top patient-header block (while inHeader=true); keeps all clinical text intact.
  */
 function extractClinicalHtmlFromPdf(pdfPath) {
   let text = '';
@@ -134,54 +135,107 @@ function extractClinicalHtmlFromPdf(pdfPath) {
   }
 
   const pages = text.split('\f');
-  let cleanLines = [];
+  const cleanPages = [];
 
   for (const page of pages) {
     const lines = page.split(/\r?\n/);
+    const pageLines = [];
     let inHeader = true;
-    for (let line of lines) {
+
+    for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) {
-        if (!inHeader) cleanLines.push('');
+        if (!inHeader) pageLines.push('');
         continue;
       }
-      if (/(?:Patient\s*Name|Age\/\s*Sex|Patient\s*ID|Study\s*Date|Accession|Referring|E-Sign\s*Date|Physician:)/i.test(line)) {
-        continue;
+
+      if (inHeader) {
+        if (/(?:Patient\s*Name|Age\/\s*Sex|Patient\s*ID|Study\s*Date|Accession|Referring|E-Sign\s*Date|Physician:)/i.test(line)) {
+          continue;
+        }
+        if (/^\s*(?:Number:?|Physician:?)\s*$/i.test(trimmed)) {
+          continue;
+        }
+        if (/(?:Years|Adult|Shoulder|Chest|Abdomen|\d{2}-[A-Za-z]{3}-\d{4})/i.test(trimmed) && trimmed.length < 45) {
+          continue;
+        }
+        inHeader = false;
       }
-      if (/^\s*(?:Number:?|Physician:?)\s*$/i.test(trimmed)) {
-        continue;
-      }
-      if (inHeader && /(?:Years|Adult|Shoulder|Chest|Abdomen|\d{2}-[A-Za-z]{3}-\d{4})/i.test(trimmed) && trimmed.length < 40) {
-        continue;
-      }
-      inHeader = false;
-      cleanLines.push(line);
+
+      pageLines.push(line.replace(/\s+$/, ''));
     }
+
+    const joined = pageLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    if (joined) cleanPages.push(joined);
   }
 
-  let html = '';
-  let inPara = false;
-  for (let line of cleanLines) {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      if (inPara) { html += '</p>\n'; inPara = false; }
-      continue;
-    }
-    if (/^(?:TECHNICAL DATA|OBSERVATION:?|OBSERVATIONS:?|FINDINGS:?|IMPRESSION:?|CONCLUSION:?|REPORT:?|MRI SCREENING|CT SCREENING)/i.test(trimmed)) {
-      if (inPara) { html += '</p>\n'; inPara = false; }
-      html += '<p style="margin-top: 10px; margin-bottom: 4px;"><strong style="color: #7f1d1d; font-size: 13.5px; text-transform: uppercase;">' + escapeHtml(trimmed) + '</strong></p>\n';
-    } else {
-      if (!inPara) {
-        html += '<p style="margin-bottom: 6px; line-height: 1.6;">';
-        inPara = true;
+  if (cleanPages.length === 0) return '';
+  return cleanPages
+    .map(p => `<div style="white-space: pre-wrap; font-family: 'Plus Jakarta Sans', Calibri, 'Times New Roman', serif; font-size: 13px; line-height: 1.6;">${escapeHtml(p)}</div>`)
+    .join('<hr style="border:none; border-top:1px dashed #fed7aa; margin:14px 0;">');
+}
+
+/**
+ * Extract plain clinical text lines from Final_<uid>.doc / Final_<uid>.pdf and verify the report
+ * contains real clinical content (filtering blank whitespace docs and 1-line stub placeholders).
+ */
+function validateFinalClinicalContent(studyUid) {
+  const safeStudy = String(studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!safeStudy) return { valid: false, reason: 'INVALID_UID', bodyLineCount: 0, clinicalChars: 0 };
+
+  const docPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+  const pdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+  let rawText = '';
+
+  if (fs.existsSync(docPath)) {
+    try {
+      if (fs.existsSync('/usr/bin/antiword')) {
+        rawText = execSync(`antiword "${docPath}"`, { timeout: 6000 }).toString('utf8');
       } else {
-        html += ' ';
+        const sofficeBin = fs.existsSync('/usr/bin/soffice') ? '/usr/bin/soffice' : (fs.existsSync('/usr/bin/libreoffice') ? '/usr/bin/libreoffice' : null);
+        if (sofficeBin) {
+          const tmpDir = path.join('/tmp', `pacs_val_${safeStudy}_${Date.now()}`);
+          fs.mkdirSync(tmpDir, { recursive: true });
+          execSync(`"${sofficeBin}" --headless --convert-to txt:"Text (encoded):UTF8" --outdir "${tmpDir}" "${docPath}"`, { timeout: 12000 });
+          const txtFile = path.join(tmpDir, `Final_${safeStudy}.txt`);
+          if (fs.existsSync(txtFile)) rawText = fs.readFileSync(txtFile, 'utf8');
+          fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
       }
-      html += escapeHtml(trimmed);
-    }
+    } catch (_) { }
   }
-  if (inPara) html += '</p>\n';
-  return html.trim();
+
+  if (!rawText && fs.existsSync(pdfPath)) {
+    try {
+      rawText = execSync(`pdftotext "${pdfPath}" -`, { timeout: 6000 }).toString('utf8');
+    } catch (_) { }
+  }
+
+  if (!rawText || !rawText.trim()) {
+    return { valid: false, reason: 'EMPTY_OR_UNREADABLE', bodyLineCount: 0, clinicalChars: 0, preview: '' };
+  }
+
+  const rawLines = rawText.split(/\r?\n/).map(l => l.replace(/\|/g, ' ').trim()).filter(Boolean);
+  const bodyLines = rawLines.filter(l => {
+    const u = l.toUpperCase();
+    if (/^(PATIENT\s*NAME|PATIENT\s*ID|AGE\s*\/?\s*SEX|REFERRING|STUDY\s*DATE|ACCESSION|STUDY\s*:|REG\s*NO|E-?SIGN|MODALITY)/i.test(u)) return false;
+    if (/^(DR\.|PROFESSOR|ASSOCIATE|ASSISTANT|CONSULTANT|RADIOLOGIST|DIRECTOR|SENIOR\s+RESIDENT|JUNIOR\s+RESIDENT|REG\.?\s*NO)/i.test(u)) return false;
+    if (/^[\(]?RD[\)]?$/i.test(u) || /^[_\-=.\s]+$/.test(l)) return false;
+    return true;
+  });
+
+  const joined = bodyLines.join(' ').trim();
+  const clinicalChars = joined.length;
+  const isStub = /^(?:(?:MRI|CT|USG|X-?RAY)\s+SCREENING|SCREENING|FNAC|REVIEW|NOT\s+CO-?OPERATIVE\.?)$/i.test(joined);
+  const valid = !isStub && bodyLines.length >= 4 && clinicalChars >= 80;
+
+  return {
+    valid,
+    reason: valid ? 'OK' : (isStub ? 'STUB_PLACEHOLDER' : 'EMPTY_OR_TOO_SHORT'),
+    bodyLineCount: bodyLines.length,
+    clinicalChars,
+    preview: bodyLines.slice(0, 4).join(' | ').slice(0, 140)
+  };
 }
 
 /**
@@ -1638,7 +1692,7 @@ async function generateReportHtml(data, studyUid, publicViewUrl = '', customOpti
         <div class="exam-title">${escapeHtml(data.reportTitle || data.studyName || 'DIAGNOSTIC RADIOLOGY REPORT')}</div>
       </div>
 
-      ${data.rawHtmlBody ? `
+      ${data.rawHtmlBody != null ? `
         <!-- Authentic PACS Clinical Report Content -->
         <div class="clinical-content-wrap">
           ${data.rawHtmlBody}
@@ -1828,14 +1882,16 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
     };
   }
 
-  // Bind authentic clinical raw content into reportData
-  if (rawHtmlBody && rawHtmlBody.length > 50) {
+  // Bind exact authentic clinical raw content from .doc or .pdf directly (Header + Body + Footer only)
+  if (rawHtmlBody && rawHtmlBody.trim().length > 0) {
     reportData.rawHtmlBody = rawHtmlBody;
   } else if (fs.existsSync(rawPdfPath)) {
     const pdfHtml = extractClinicalHtmlFromPdf(rawPdfPath);
-    if (pdfHtml && pdfHtml.length > 20) {
+    if (pdfHtml !== undefined && pdfHtml !== null) {
       reportData.rawHtmlBody = pdfHtml;
     }
+  } else if (fs.existsSync(docPath)) {
+    reportData.rawHtmlBody = rawHtmlBody || '';
   }
 
   // Generate modern HTML
@@ -1871,6 +1927,7 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
 module.exports = {
   cleanDocHtml,
   extractClinicalHtmlFromPdf,
+  validateFinalClinicalContent,
   parseReportFromPdf,
   parseReportFromText,
   generateReportHtml,
