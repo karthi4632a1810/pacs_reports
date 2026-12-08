@@ -125,6 +125,16 @@ async function upsertStudies(studiesList) {
       hasFinalDoc: !!s.hasFinalDoc,
       updatedAt: now
     };
+    if (s.workflowStage) doc.workflowStage = String(s.workflowStage).trim().toUpperCase();
+    if (typeof s.isStubOrEmpty === 'boolean') doc.isStubOrEmpty = s.isStubOrEmpty;
+    if (typeof s.clinicalContentValid === 'boolean') doc.clinicalContentValid = s.clinicalContentValid;
+    if (s.clinicalCheckReason) doc.clinicalCheckReason = String(s.clinicalCheckReason);
+    if (s.clinicalPreview) doc.clinicalPreview = String(s.clinicalPreview).slice(0, 200);
+    if (typeof s.isFakePatient === 'boolean') doc.isFakePatient = s.isFakePatient;
+    if (s.patientType) doc.patientType = String(s.patientType).trim();
+    if (s.patientPhone) doc.patientPhone = String(s.patientPhone).trim();
+    if (s.hisReqNo) doc.hisReqNo = String(s.hisReqNo).trim();
+    if (s.hisStatus) doc.hisStatus = String(s.hisStatus).trim();
 
     operations.push({
       updateOne: {

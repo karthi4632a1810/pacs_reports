@@ -1919,12 +1919,20 @@ async function renderModernPdf(studyUid, studyDoc = {}, forceRegenerate = false)
     return modernHtmlPath;
   }
 
-  const printCmd = `"${chromeBin}" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --disable-software-rasterizer --no-pdf-header-footer --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}" 2>/dev/null`;
+  const chromeProfileDir = path.join('/tmp', `chromium-pdf-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   try {
-    await execAsync(printCmd, { timeout: 25000 });
-  } catch (err) {
-    // Retry without 2>/dev/null if first attempt fails
-    await execAsync(`"${chromeBin}" --headless=new --no-sandbox --disable-gpu --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}"`, { timeout: 25000 });
+    fs.mkdirSync(chromeProfileDir, { recursive: true });
+    const printCmd = `"${chromeBin}" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --disable-software-rasterizer --no-pdf-header-footer --user-data-dir="${chromeProfileDir}" --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}" 2>/dev/null`;
+    try {
+      await execAsync(printCmd, { timeout: 25000 });
+    } catch (err) {
+      // Retry without 2>/dev/null if first attempt fails
+      await execAsync(`"${chromeBin}" --headless=new --no-sandbox --disable-gpu --user-data-dir="${chromeProfileDir}" --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}"`, { timeout: 25000 });
+    }
+  } finally {
+    try {
+      fs.rmSync(chromeProfileDir, { recursive: true, force: true });
+    } catch (_) { }
   }
 
   if (fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 1000) {

@@ -799,8 +799,8 @@
     /* KPI Stats Cards */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 18px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
       margin-bottom: 24px;
     }
 
@@ -809,17 +809,24 @@
       backdrop-filter: var(--glass-blur);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
-      padding: 20px 22px;
+      padding: 16px 18px;
       position: relative;
       overflow: hidden;
       box-shadow: var(--shadow-sm);
       transition: all 0.25s ease;
+      cursor: pointer;
+      user-select: none;
     }
 
     .kpi-card:hover {
       transform: translateY(-2px);
       box-shadow: var(--shadow-md);
       border-color: var(--border-accent);
+    }
+
+    .kpi-card.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.22), var(--shadow-md);
     }
 
     .kpi-card::before {
@@ -833,8 +840,10 @@
     }
 
     .kpi-card.kpi-total::before { background: linear-gradient(90deg, #06b6d4, #3b82f6); }
+    .kpi-card.kpi-his-pending::before { background: linear-gradient(90deg, #8b5cf6, #6366f1); }
     .kpi-card.kpi-new::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
-    .kpi-card.kpi-read::before { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+    .kpi-card.kpi-read::before { background: linear-gradient(90deg, #0ea5e9, #3b82f6); }
+    .kpi-card.kpi-stub::before { background: linear-gradient(90deg, #ef4444, #f97316); }
     .kpi-card.kpi-final::before { background: linear-gradient(90deg, #10b981, #059669); }
 
     .kpi-top {
@@ -1146,14 +1155,33 @@
       box-shadow: none;
     }
 
+    .status-tab.active[data-status="HIS_PENDING"] {
+      background: rgba(139, 92, 246, 0.16);
+      color: #6d28d9;
+    }
+    [data-theme="dark"] .status-tab.active[data-status="HIS_PENDING"] {
+      background: rgba(139, 92, 246, 0.22);
+      color: #c4b5fd;
+    }
+
     .status-tab.active[data-status="NEW"] {
       background: var(--badge-new-bg);
       color: var(--badge-new-text);
     }
 
+    .status-tab.active[data-status="WORKING"],
     .status-tab.active[data-status="READ"] {
       background: var(--badge-read-bg);
       color: var(--badge-read-text);
+    }
+
+    .status-tab.active[data-status="STUB"] {
+      background: rgba(239, 68, 68, 0.15);
+      color: #b91c1c;
+    }
+    [data-theme="dark"] .status-tab.active[data-status="STUB"] {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
     }
 
     .status-tab.active[data-status="FINAL"] {
@@ -1439,10 +1467,15 @@
       text-transform: uppercase;
     }
 
+    .status-his-pending { background: rgba(139, 92, 246, 0.14); color: #6d28d9; border: 1px solid rgba(139, 92, 246, 0.35); }
+    [data-theme="dark"] .status-his-pending { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.45); }
     .status-new { background: var(--badge-new-bg); color: var(--badge-new-text); border: 1px solid var(--badge-new-border); }
-    .status-read { background: var(--badge-read-bg); color: var(--badge-read-text); border: 1px solid var(--badge-read-border); }
+    .status-working, .status-read { background: var(--badge-read-bg); color: var(--badge-read-text); border: 1px solid var(--badge-read-border); }
+    .status-stub { background: rgba(239, 68, 68, 0.14); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.38); }
+    [data-theme="dark"] .status-stub { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
     .status-final { background: var(--badge-final-bg); color: var(--badge-final-text); border: 1px solid var(--badge-final-border); }
     .status-final-doc { background: var(--badge-final-doc-bg); color: var(--badge-final-doc-text); border: 1px solid var(--badge-final-doc-border); }
+    .stage-sub-meta { display: block; font-size: 9.5px; color: var(--text-dim); margin-top: 3px; font-weight: 600; letter-spacing: 0.2px; }
 
     /* Modality Badges */
     .modality-badge {
@@ -3819,11 +3852,11 @@
 
     <!-- Section 1: Studies Worklist -->
     <div id="worklistSection">
-      <!-- KPI Metric Cards -->
+      <!-- KPI Metric Cards (Full Workflow: HIS Pending -> Final) -->
       <div class="kpi-grid">
-        <div class="kpi-card kpi-total">
+        <div class="kpi-card kpi-total active" data-kpi-status="ALL" onclick="filterStatus('ALL')" title="Show all studies in selected date range">
           <div class="kpi-top">
-            <span class="kpi-label">Total Studies</span>
+            <span class="kpi-label">Total Orders</span>
             <div class="kpi-icon">📁</div>
           </div>
           <div class="kpi-value" id="kpiTotal">0</div>
@@ -3832,31 +3865,49 @@
           </div>
         </div>
 
-        <div class="kpi-card kpi-new">
+        <div class="kpi-card kpi-his-pending" data-kpi-status="HIS_PENDING" onclick="filterStatus('HIS_PENDING')" title="Filter AOSTA HIS Pending orders (not yet in PACS, ZPATIENT excluded)">
+          <div class="kpi-top">
+            <span class="kpi-label">HIS Pending</span>
+            <div class="kpi-icon">🏥</div>
+          </div>
+          <div class="kpi-value" id="kpiHisPending" style="color: #8b5cf6;">0</div>
+          <div class="kpi-subtext">Ordered in HIS, awaiting scan</div>
+        </div>
+
+        <div class="kpi-card kpi-new" data-kpi-status="NEW" onclick="filterStatus('NEW')" title="Filter New / Unread PACS studies">
           <div class="kpi-top">
             <span class="kpi-label">New / Unread</span>
             <div class="kpi-icon">⚡</div>
           </div>
           <div class="kpi-value" id="kpiNew" style="color: #fbbf24;">0</div>
-          <div class="kpi-subtext">Pending radiologist review</div>
+          <div class="kpi-subtext">Scanned, pending dictation</div>
         </div>
 
-        <div class="kpi-card kpi-read">
+        <div class="kpi-card kpi-read" data-kpi-status="WORKING" onclick="filterStatus('WORKING')" title="Filter Working / Draft .doc studies in PACS">
           <div class="kpi-top">
-            <span class="kpi-label">Read / In Progress</span>
-            <div class="kpi-icon">👁️</div>
+            <span class="kpi-label">Working / Draft</span>
+            <div class="kpi-icon">✏️</div>
           </div>
-          <div class="kpi-value" id="kpiRead" style="color: #60a5fa;">0</div>
-          <div class="kpi-subtext">Assigned or being reviewed</div>
+          <div class="kpi-value" id="kpiRead" style="color: #38bdf8;">0</div>
+          <div class="kpi-subtext">Draft .doc in progress</div>
         </div>
 
-        <div class="kpi-card kpi-final">
+        <div class="kpi-card kpi-stub" data-kpi-status="STUB" onclick="filterStatus('STUB')" title="Filter PACS FINAL studies with blank or 1-line stub docs">
+          <div class="kpi-top">
+            <span class="kpi-label">Empty / Stub</span>
+            <div class="kpi-icon">⚠️</div>
+          </div>
+          <div class="kpi-value" id="kpiStub" style="color: #f87171;">0</div>
+          <div class="kpi-subtext">Final in PACS, blank/stub doc</div>
+        </div>
+
+        <div class="kpi-card kpi-final" data-kpi-status="FINAL" onclick="filterStatus('FINAL')" title="Filter completed, verified FINAL reports">
           <div class="kpi-top">
             <span class="kpi-label">Final Verified</span>
             <div class="kpi-icon">✅</div>
           </div>
           <div class="kpi-value" id="kpiFinal" style="color: #34d399;">0</div>
-          <div class="kpi-subtext">Diagnostic report signed</div>
+          <div class="kpi-subtext" id="kpiFinalSubtext">Completed report ready</div>
         </div>
       </div>
       <!-- Modality Filter Bar -->
@@ -3902,11 +3953,11 @@
         <div class="date-range-picker">
           <div class="date-input-wrap">
             <span>From</span>
-            <input type="date" id="dateFromInput" onchange="onCustomDateChange()">
+            <input type="date" id="dateFromInput" onchange="onCustomDateChange()" onkeydown="if(event.key==='Enter') fetchPacsData(true)">
           </div>
           <div class="date-input-wrap">
             <span>To</span>
-            <input type="date" id="dateToInput" onchange="onCustomDateChange()">
+            <input type="date" id="dateToInput" onchange="onCustomDateChange()" onkeydown="if(event.key==='Enter') fetchPacsData(true)">
           </div>
           <button class="btn btn-secondary" onclick="fetchPacsData(true)" style="padding: 7px 14px;">Apply Range</button>
         </div>
@@ -3915,13 +3966,25 @@
       <div class="filter-row-bottom">
         <div class="search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" id="liveSearchInput" placeholder="Search by Patient Name, ID, Accession, Modality, Doctor, Study..." oninput="handleSearchInput()">
+          <input type="text" id="liveSearchInput" placeholder="Search by Patient Name, UHID, Accession, HIS Req, Modality, Doctor, Study..." oninput="handleSearchInput()">
         </div>
-        <div class="status-tab-group">
+        <div class="status-tab-group" style="flex-wrap: wrap;">
           <button class="status-tab active" data-status="ALL" onclick="filterStatus('ALL')">All Status</button>
-          <button class="status-tab" data-status="NEW" onclick="filterStatus('NEW')">NEW</button>
-          <button class="status-tab" data-status="READ" onclick="filterStatus('READ')">READ</button>
-          <button class="status-tab" data-status="FINAL" onclick="filterStatus('FINAL')">FINAL</button>
+          <button class="status-tab" data-status="HIS_PENDING" onclick="filterStatus('HIS_PENDING')">HIS Pending</button>
+          <button class="status-tab" data-status="NEW" onclick="filterStatus('NEW')">New</button>
+          <button class="status-tab" data-status="WORKING" onclick="filterStatus('WORKING')">Working</button>
+          <button class="status-tab" data-status="STUB" onclick="filterStatus('STUB')">Empty / Stub</button>
+          <button class="status-tab" data-status="FINAL" onclick="filterStatus('FINAL')">Final</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted);">
+          <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;" title="Include ordered AOSTA HIS tests not yet arrived in PACS (ZPATIENT fake patients excluded)">
+            <input type="checkbox" id="toggleIncludeHis" checked onchange="fetchPacsData(true)" style="accent-color: #8b5cf6; width: 15px; height: 15px; cursor: pointer;">
+            <span>HIS Pending</span>
+          </label>
+          <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;" title="Hide hospital ZPATIENT test/training records from the table and KPI counters">
+            <input type="checkbox" id="toggleHideZPatient" onchange="onHideZPatientToggle()" style="accent-color: #ef4444; width: 15px; height: 15px; cursor: pointer;">
+            <span>Hide ZPATIENT</span>
+          </label>
         </div>
         <button class="btn btn-secondary" onclick="exportToCsv()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -4076,13 +4139,13 @@
           <!-- 6. Date Range From -->
           <div class="adv-field">
             <label class="adv-label" for="advDateFrom">Date From</label>
-            <input type="date" id="advDateFrom" class="adv-input">
+            <input type="date" id="advDateFrom" class="adv-input" onchange="onAdvDateInputChange()">
           </div>
 
           <!-- 7. Date Range To -->
           <div class="adv-field">
             <label class="adv-label" for="advDateTo">Date To</label>
-            <input type="date" id="advDateTo" class="adv-input">
+            <input type="date" id="advDateTo" class="adv-input" onchange="onAdvDateInputChange()">
           </div>
 
           <!-- 8. Reporting Radiologist -->
@@ -4108,12 +4171,15 @@
 
           <!-- 11. Study Status -->
           <div class="adv-field">
-            <label class="adv-label" for="advStatus">Verification Status</label>
+            <label class="adv-label" for="advStatus">Workflow Stage</label>
             <select id="advStatus" class="adv-select" onchange="executeAdvSearch()">
-              <option value="ALL">All Statuses (NEW, READ, FINAL)</option>
-              <option value="NEW">⚡ NEW (Unread / Needs Review)</option>
-              <option value="READ">👁️ READ (In Progress / Dictated)</option>
-              <option value="FINAL">✅ FINAL (Signed &amp; Verified)</option>
+              <option value="ALL">All Stages (HIS Pending → Final)</option>
+              <option value="PENDING">⏳ Pending (HIS Pending + New Unread)</option>
+              <option value="HIS_PENDING">🏥 HIS Pending (Not in PACS Yet)</option>
+              <option value="NEW">⚡ New (Unread in PACS)</option>
+              <option value="WORKING">✏️ Working (Draft .doc In Progress)</option>
+              <option value="STUB">⚠️ Empty / Stub (Blank Final Doc)</option>
+              <option value="FINAL">✅ Final (Signed &amp; Verified)</option>
             </select>
           </div>
 
@@ -7996,9 +8062,10 @@
         else if (modality === 'CR' || modality === 'DX') { modBg = 'rgba(16, 185, 129, 0.2)'; modColor = '#34d399'; }
         else if (modality === 'US') { modBg = 'rgba(245, 158, 11, 0.2)'; modColor = '#fbbf24'; }
 
-        // PDF Safe File Name
+        // PDF Safe File Name (UHID.pdf)
         const safeStudy = (item.studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
-        const pdfFileName = `Final_${safeStudy}.pdf`;
+        const cleanPid = String(item.patientId || '').replace(/[^a-zA-Z0-9._-]/g, '');
+        const pdfFileName = cleanPid ? `${cleanPid}.pdf` : `Final_${safeStudy}.pdf`;
 
         html += `
           <tr id="wmRow_${itemId}" style="border-bottom: 1px solid var(--border-color); transition: background 0.15s ease; ${isChecked ? 'background: rgba(56, 189, 248, 0.08);' : ''}" onmouseenter="if(!${isChecked}) this.style.background='rgba(255,255,255,0.03)'" onmouseleave="if(!${isChecked}) this.style.background='transparent'">
@@ -8284,7 +8351,8 @@
           }
 
           const safeStudy = (t.studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
-          const pdfName = `Final_${safeStudy}.pdf`;
+          const cleanPid = String(p.patientId || '').replace(/[^a-zA-Z0-9._-]/g, '');
+          const pdfName = cleanPid ? `${cleanPid}.pdf` : `Final_${safeStudy}.pdf`;
           const tSentTime = t.dispatchedAt ? new Date(t.dispatchedAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
 
           testRows += `
@@ -9314,12 +9382,13 @@
       fetchPacsData(true);
     }
 
-    // Fetch PACS Studies via Node API
+    // Fetch PACS + AOSTA HIS Studies via Node API
     async function fetchPacsData(isManual = false) {
       const dateFrom = document.getElementById('dateFromInput').value;
       const dateTo = document.getElementById('dateToInput').value;
+      const includeHis = document.getElementById('toggleIncludeHis')?.checked !== false;
 
-      const url = `/api/studies?from=${dateFrom}&to=${dateTo}&limit=5000`;
+      const url = `/api/studies?from=${encodeURIComponent(dateFrom)}&to=${encodeURIComponent(dateTo)}&includeHis=${includeHis ? '1' : '0'}&limit=5000${isManual ? '&refresh=1' : ''}`;
 
       if (isManual) {
         document.getElementById('studiesTableBody').innerHTML = `
@@ -9327,7 +9396,7 @@
             <td colspan="10">
               <div class="state-message">
                 <div class="spinner"></div>
-                <p>Refreshing live studies...</p>
+                <p>Refreshing live PACS + AOSTA HIS studies...</p>
               </div>
             </td>
           </tr>
@@ -9344,17 +9413,21 @@
 
         if (data.success) {
           allStudies = data.data || [];
+          window.lastApiStats = data.stats || null;
+          window.lastHisSummary = data.hisSummary || null;
           const navCount = document.getElementById('navWorklistCount');
           if (navCount) navCount.textContent = allStudies.length.toLocaleString();
           populateAdvSearchRadiologists();
-          updateKPIs(data.stats);
           applyFilters(isManual);
           if (currentMainView === 'analytics') {
             renderAnalytics();
           } else if (currentMainView === 'search') {
             executeAdvSearch();
           }
-          document.getElementById('lastUpdatedText').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+          const hisNote = data.hisSummary && data.hisSummary.available
+            ? ` • HIS Synced (${data.hisSummary.pendingNotInPacs || 0} Pending, ${data.hisSummary.zPatientExcluded || 0} ZPATIENT stripped)`
+            : '';
+          document.getElementById('lastUpdatedText').textContent = `Last updated: ${new Date().toLocaleTimeString()}${hisNote}`;
         } else {
           showError('Failed to fetch data: ' + (data.error || 'Unknown error'));
         }
@@ -9367,43 +9440,174 @@
       updateMinioStats();
     }
 
-    // Update KPI Counters
-    function updateKPIs(stats) {
-      if (!stats) return;
-      document.getElementById('kpiTotal').textContent = stats.total || 0;
-      document.getElementById('kpiNew').textContent = stats.new || 0;
-      document.getElementById('kpiRead').textContent = stats.read || 0;
-      document.getElementById('kpiFinal').textContent = stats.final || 0;
+    // Unified Workflow Stage & Badge Helpers (single source of truth across Worklist, Search, Bulk & Analytics)
+    function getStudyWorkflowStage(s) {
+      if (!s) return 'NEW';
+      if (s.workflowStage) return String(s.workflowStage).trim().toUpperCase();
+      if (s.isHisPending) return 'HIS_PENDING';
+      const raw = String(s.status || 'NEW').trim().toUpperCase();
+      if (raw === 'HIS_PENDING') return 'HIS_PENDING';
+      if (raw === 'FINAL') return s.isStubOrEmpty ? 'STUB' : 'FINAL';
+      if (raw === 'READ' || raw === 'WORKING') return 'WORKING';
+      return 'NEW';
+    }
 
-      if (stats.archiveTotal) {
-        document.getElementById('archiveStatCount').textContent = Number(stats.archiveTotal).toLocaleString();
+    function matchesWorkflowStatusFilter(item, targetStatus) {
+      const target = String(targetStatus || 'ALL').trim().toUpperCase();
+      if (target === 'ALL') return true;
+      const stage = getStudyWorkflowStage(item);
+      if (target === 'PENDING') return stage === 'HIS_PENDING' || stage === 'NEW';
+      if (target === 'READ') return stage === 'WORKING';
+      return stage === target;
+    }
+
+    function matchesModalityFilter(item, targetMod) {
+      const mod = String(targetMod || 'ALL').trim().toUpperCase();
+      if (mod === 'ALL') return true;
+      const itemMod = String(item.modality || '').trim().toUpperCase();
+      if (mod === 'CT/MR') return ['CT', 'MR', 'MRI'].includes(itemMod);
+      if (mod === 'DX/CR') return ['DX', 'CR', 'RG', 'XR'].includes(itemMod);
+      if (mod === 'MR') return itemMod === 'MR' || itemMod === 'MRI';
+      if (mod === 'OT') return !['DX', 'US', 'CT', 'MR', 'MRI', 'CR', 'XA', 'MG', 'SR'].includes(itemMod);
+      return itemMod === mod;
+    }
+
+    function getWorkflowBadgeMeta(s) {
+      const stage = getStudyWorkflowStage(s);
+      if (stage === 'HIS_PENDING') {
+        return {
+          stage,
+          statusClass: 'status-his-pending',
+          statusLabel: 'HIS PENDING',
+          subLabel: s.hisStatus || 'Not in PACS',
+          statusTitle: `Ordered in AOSTA HIS (${s.hisStatus || 'Pending'}) — Scan not in PACS yet`
+        };
+      }
+      if (stage === 'STUB') {
+        return {
+          stage,
+          statusClass: 'status-stub',
+          statusLabel: 'EMPTY / STUB',
+          subLabel: 'Blocked (Blank Doc)',
+          statusTitle: `PACS status is FINAL but clinical doc is empty/stub (${s.clinicalCheckReason || 'Insufficient clinical content'}). WhatsApp blocked.`
+        };
+      }
+      if (stage === 'FINAL') {
+        const subParts = [];
+        if (s.isXray) {
+          subParts.push(s.hasTypedReport ? 'X-Ray Doc' : 'X-Ray Final');
+        } else if (s.hasFinalPdf) {
+          subParts.push('DOC+PDF');
+        } else {
+          subParts.push('DOC Ready');
+        }
+        return {
+          stage,
+          statusClass: 'status-final',
+          statusLabel: 'FINAL',
+          subLabel: subParts.join(' • '),
+          statusTitle: s.isXray
+            ? 'Finalized in PACS (X-Ray excluded from WhatsApp by hospital policy)'
+            : (s.hasFinalPdf
+              ? 'Final Report Verified (Word Doc + PDF ready)'
+              : 'Final Report Signed in PACS (Word Doc ready; converts to PDF cleanly)')
+        };
+      }
+      if (stage === 'WORKING') {
+        return {
+          stage,
+          statusClass: 'status-working',
+          statusLabel: 'WORKING',
+          subLabel: 'Draft .doc',
+          statusTitle: 'Radiologist draft (.doc) started in PACS — Not yet FINAL'
+        };
+      }
+      return {
+        stage: 'NEW',
+        statusClass: 'status-new',
+        statusLabel: 'NEW',
+        subLabel: 'Awaiting Report',
+        statusTitle: 'Scan arrived in PACS — Pending radiologist review'
+      };
+    }
+
+    // Recompute KPI Counters from active dataset (respects Hide ZPATIENT toggle accurately)
+    function updateKPIs(baseStudies) {
+      const list = Array.isArray(baseStudies) ? baseStudies : (allStudies || []);
+      let total = 0;
+      let hisPending = 0;
+      let cntNew = 0;
+      let working = 0;
+      let stub = 0;
+      let cntFinal = 0;
+      let finalWithPdf = 0;
+      const mods = {};
+
+      list.forEach(s => {
+        total++;
+        const st = getStudyWorkflowStage(s);
+        if (st === 'HIS_PENDING') hisPending++;
+        else if (st === 'NEW') cntNew++;
+        else if (st === 'WORKING') working++;
+        else if (st === 'STUB') stub++;
+        else if (st === 'FINAL') {
+          cntFinal++;
+          if (s.hasFinalPdf) finalWithPdf++;
+        }
+
+        const m = String(s.modality || 'OTHER').trim().toUpperCase();
+        mods[m] = (mods[m] || 0) + 1;
+      });
+
+      document.getElementById('kpiTotal').textContent = total;
+      const hisEl = document.getElementById('kpiHisPending');
+      if (hisEl) hisEl.textContent = hisPending;
+      document.getElementById('kpiNew').textContent = cntNew;
+      document.getElementById('kpiRead').textContent = working;
+      const stubEl = document.getElementById('kpiStub');
+      if (stubEl) stubEl.textContent = stub;
+      document.getElementById('kpiFinal').textContent = cntFinal;
+      const finalSub = document.getElementById('kpiFinalSubtext');
+      if (finalSub) {
+        finalSub.textContent = finalWithPdf > 0 ? `${finalWithPdf} with PDF ready` : 'Completed report ready';
+      }
+
+      if (window.lastApiStats?.archiveTotal) {
+        document.getElementById('archiveStatCount').textContent = Number(window.lastApiStats.archiveTotal).toLocaleString();
       }
 
       // Update Modality Chips
-      const mods = stats.modalities || {};
-      document.getElementById('modCountAll').textContent = stats.total || 0;
+      document.getElementById('modCountAll').textContent = total;
       document.getElementById('modCountUS').textContent = mods['US'] || 0;
       document.getElementById('modCountDX').textContent = mods['DX'] || 0;
       document.getElementById('modCountCT').textContent = mods['CT'] || 0;
-      document.getElementById('modCountMR').textContent = mods['MR'] || 0;
+      document.getElementById('modCountMR').textContent = (mods['MR'] || 0) + (mods['MRI'] || 0);
       document.getElementById('modCountCR').textContent = mods['CR'] || 0;
       if (document.getElementById('modCountXA')) document.getElementById('modCountXA').textContent = mods['XA'] || 0;
       if (document.getElementById('modCountMG')) document.getElementById('modCountMG').textContent = mods['MG'] || 0;
     }
 
+    function onHideZPatientToggle() {
+      applyFilters(true);
+    }
+
     // Filter Logic
     function filterStatus(status) {
-      activeStatus = status;
+      activeStatus = String(status || 'ALL').trim().toUpperCase();
       document.querySelectorAll('.status-tab').forEach(t => t.classList.remove('active'));
-      const activeTab = document.querySelector(`.status-tab[data-status="${status}"]`);
+      const activeTab = document.querySelector(`.status-tab[data-status="${activeStatus}"]`);
       if (activeTab) activeTab.classList.add('active');
+
+      document.querySelectorAll('.kpi-card[data-kpi-status]').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-kpi-status') === activeStatus);
+      });
       applyFilters(true);
     }
 
     function filterModality(mod) {
-      activeModality = mod;
+      activeModality = String(mod || 'ALL').trim().toUpperCase();
       document.querySelectorAll('.modality-chip').forEach(c => c.classList.remove('active'));
-      const activeChip = document.querySelector(`.modality-chip[data-mod="${mod}"]`);
+      const activeChip = document.querySelector(`.modality-chip[data-mod="${activeModality}"]`);
       if (activeChip) activeChip.classList.add('active');
       applyFilters(true);
     }
@@ -9414,33 +9618,34 @@
 
     function applyFilters(resetPage = true) {
       if (resetPage) currentPage = 1;
-      const search = document.getElementById('liveSearchInput').value.toLowerCase().trim();
+      const search = (document.getElementById('liveSearchInput')?.value || '').toLowerCase().trim();
+      const hideZPatient = document.getElementById('toggleHideZPatient')?.checked === true;
 
-      currentFiltered = allStudies.filter(item => {
-        const itemStatus = String(item.status || 'NEW').trim().toUpperCase();
-        const itemMod = String(item.modality || '').trim().toUpperCase();
+      const visibleBase = hideZPatient
+        ? (allStudies || []).filter(item => !(item.isFakePatient || item.patientType === 'ZPATIENT'))
+        : (allStudies || []);
 
-        // Status filter
-        if (activeStatus !== 'ALL') {
-          if (itemStatus !== activeStatus) return false;
-        }
+      updateKPIs(visibleBase);
 
-        // Modality filter
-        if (activeModality !== 'ALL') {
-          if (itemMod !== activeModality) return false;
-        }
+      currentFiltered = visibleBase.filter(item => {
+        if (!matchesWorkflowStatusFilter(item, activeStatus)) return false;
+        if (!matchesModalityFilter(item, activeModality)) return false;
 
-        // Search text
         if (search) {
-          const match = 
+          const stageMeta = getWorkflowBadgeMeta(item);
+          const match =
             (item.patientName || '').toLowerCase().includes(search) ||
             (item.patientId || '').toLowerCase().includes(search) ||
             (item.accessionNumber || '').toLowerCase().includes(search) ||
+            (item.hisReqNo || '').toLowerCase().includes(search) ||
+            (item.hisStatus || '').toLowerCase().includes(search) ||
             (item.modality || '').toLowerCase().includes(search) ||
             (item.study || '').toLowerCase().includes(search) ||
             (item.referringPhysician || '').toLowerCase().includes(search) ||
             (item.finalizedBy || '').toLowerCase().includes(search) ||
-            (item.institution || '').toLowerCase().includes(search);
+            (item.institution || '').toLowerCase().includes(search) ||
+            (item.patientType || '').toLowerCase().includes(search) ||
+            stageMeta.statusLabel.toLowerCase().includes(search);
           if (!match) return false;
         }
 
@@ -9494,47 +9699,25 @@
 
       let html = '';
       pageItems.forEach(s => {
-        const normStatus = String(s.status || 'NEW').trim().toUpperCase();
-        let statusClass = 'status-new';
-        let statusLabel = normStatus;
-        let statusTitle = '';
-
-        if (normStatus === 'FINAL') {
-          statusLabel = 'FINAL';
-          statusClass = 'status-final';
-          statusTitle = s.hasFinalPdf
-            ? 'Final Report Completed (Both Word Doc & Final PDF ready in PACS)'
-            : 'Final Report Signed in PACS (Word Doc ready; converts to PDF on open)';
-        } else if (normStatus === 'READ') {
-          if (s.finalizedBy && s.finalizedBy.trim() !== '') {
-            statusClass = 'status-final-doc';
-            statusLabel = 'READY';
-            statusTitle = 'Draft / Finalized Word Doc ready in PACS (Pending FINAL status)';
-          } else {
-            statusClass = 'status-read';
-            statusLabel = 'READ';
-            statusTitle = 'Read / In-Progress Study';
-          }
-        } else {
-          statusClass = 'status-new';
-          statusLabel = 'NEW';
-          statusTitle = 'New Unread Study';
-        }
-
+        const badgeMeta = getWorkflowBadgeMeta(s);
         const mod = s.modality || 'OTHER';
         const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
-        const viewerUrl = getViewerUrl(s.studyUid);
-        const hasReport = normStatus === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '');
+        const viewerUrl = s.isHisPending ? '#' : getViewerUrl(s.studyUid);
+        const hasReport = badgeMeta.stage === 'FINAL' || badgeMeta.stage === 'STUB' || badgeMeta.stage === 'WORKING';
 
         html += `
           <tr id="row-${s.studyUid}" onclick="openModal('${s.studyUid}')">
             <td onclick="event.stopPropagation()" style="text-align: center;">
-              <button class="btn-expand" id="expand-btn-${s.studyUid}" onclick="toggleSeries(event, '${s.studyUid}')" title="Preview Series Thumbnails">+</button>
+              ${s.isHisPending
+                ? `<span title="Not yet in PACS" style="color: var(--text-dim); font-size: 11px;">&mdash;</span>`
+                : `<button class="btn-expand" id="expand-btn-${s.studyUid}" onclick="toggleSeries(event, '${s.studyUid}')" title="Preview Series Thumbnails">+</button>`
+              }
             </td>
             <td>
-              <span class="status-badge ${statusClass}" title="${escapeHtml(statusTitle)}">
-                ${statusLabel}
+              <span class="status-badge ${badgeMeta.statusClass}" title="${escapeHtml(badgeMeta.statusTitle)}">
+                ${badgeMeta.statusLabel}
               </span>
+              ${badgeMeta.subLabel ? `<span class="stage-sub-meta">${escapeHtml(badgeMeta.subLabel)}</span>` : ''}
             </td>
             <td>
               <div class="patient-cell">
@@ -9542,7 +9725,7 @@
                   ${escapeHtml(s.patientName || 'ANONYMOUS')}
                   ${(s.patientType === 'ZPATIENT' || s.isFakePatient) ? `<span class="badge" title="Hospital Fake / Test Patient (PATIENT TYPE: ZPATIENT)" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 9px; padding: 1px 5px; border-radius: 4px; vertical-align: middle; margin-left: 4px; font-weight: 700;">⛔ ZPATIENT</span>` : ''}
                 </span>
-                <span class="patient-id">ID: ${escapeHtml(s.patientId || '-')} &bull; ${escapeHtml(s.age || '')} ${escapeHtml(s.sex || '')}</span>
+                <span class="patient-id">ID: ${escapeHtml(s.patientId || '-')} &bull; ${escapeHtml(s.age || '')} ${escapeHtml(s.sex || '')}${s.patientType && s.patientType !== 'ZPATIENT' ? ` &bull; ${escapeHtml(s.patientType)}` : ''}</span>
               </div>
             </td>
             <td>
@@ -9550,7 +9733,7 @@
             </td>
             <td>
               <div style="font-weight: 600; color: var(--text-main);">${escapeHtml(s.study || '-')}</div>
-              <div style="font-size: 11px; color: var(--text-dim);">${escapeHtml(s.model || s.manufacturer || '')}</div>
+              <div style="font-size: 11px; color: var(--text-dim);">${escapeHtml(s.model || s.manufacturer || (s.procGroup ? `HIS Group: ${s.procGroup}` : ''))}</div>
             </td>
             <td>
               <div class="time-cell">
@@ -9560,12 +9743,12 @@
             </td>
             <td>
               <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted);">
-                ${escapeHtml(s.accessionNumber || '-')}
+                ${escapeHtml(s.accessionNumber || s.hisReqNo || '-')}
               </span>
             </td>
             <td>
               <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">
-                ${s.series || '1'} / ${s.images || '1'}
+                ${s.isHisPending ? 'Ordered' : `${s.series || '1'} / ${s.images || '1'}`}
               </span>
             </td>
             <td>
@@ -9580,7 +9763,9 @@
             </td>
             <td onclick="event.stopPropagation()" style="text-align: right;">
               <div class="action-cell" style="justify-content: flex-end;">
-                ${(!currentPermissions || currentPermissions.canOpenViewer) ? `
+                ${s.isHisPending ? `
+                  <span style="opacity: 0.7; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px dashed rgba(139, 92, 246, 0.4); color: #8b5cf6;" title="Registered in AOSTA HIS; awaiting PACS scan">Awaiting PACS</span>
+                ` : `${(!currentPermissions || currentPermissions.canOpenViewer) ? `
                   <a href="${viewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" class="btn-viewer" title="Launch ZeroFootprint DICOM Viewer">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     Viewer
@@ -9589,11 +9774,11 @@
                   <span style="opacity: 0.35; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px dashed var(--border-color); cursor: not-allowed;" title="Viewer requires Doctor or Radiologist role">Viewer</span>
                 `}
                 ${hasReport && (!currentPermissions || currentPermissions.canViewReports) ? `
-                  <button class="btn-report" onclick="openReportModal(event, '${s.studyUid}')" title="View / Print Diagnostic Radiology Report">
+                  <button class="btn-report" onclick="openReportModal(event, '${s.studyUid}')" title="${badgeMeta.stage === 'WORKING' ? 'Preview Draft Word Doc' : (badgeMeta.stage === 'STUB' ? 'Inspect Empty / Stub Report Doc' : 'View / Print Diagnostic Radiology Report')}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                    Report
+                    ${badgeMeta.stage === 'WORKING' ? 'Draft' : (badgeMeta.stage === 'STUB' ? 'Inspect' : 'Report')}
                   </button>
-                ` : ''}
+                ` : ''}`}
                 <button class="btn-info-sm" onclick="openModal('${s.studyUid}')" title="View Full Details">
                   ℹ️
                 </button>
@@ -10126,7 +10311,7 @@
     };
 
     function updateBulkButtonCount() {
-      const eligible = (allStudies || []).filter(s => s.hasFinalPdf || (s.status || '').toUpperCase() === 'FINAL');
+      const eligible = (allStudies || []).filter(s => getStudyWorkflowStage(s) === 'FINAL' && !s.isHisPending);
       const badge = document.getElementById('bulkFinalCountBadge');
       if (badge) {
         badge.textContent = `${eligible.length} Final`;
@@ -10178,8 +10363,8 @@
 
       document.getElementById('bulkWhatsAppModal').classList.add('active');
 
-      // 1. Gather all studies that have a completed final report
-      const eligibleStudies = (allStudies || []).filter(s => s.hasFinalPdf || (s.status || '').toUpperCase() === 'FINAL');
+      // 1. Gather all verified FINAL studies (excludes STUB, WORKING, NEW, HIS_PENDING)
+      const eligibleStudies = (allStudies || []).filter(s => getStudyWorkflowStage(s) === 'FINAL' && !s.isHisPending);
       document.getElementById('bulkKpiTotal').textContent = String(eligibleStudies.length);
 
       if (eligibleStudies.length === 0) {
@@ -10296,7 +10481,7 @@
         } else if (c.alreadyDispatched) {
           statusBadge = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11px;">✓ Delivered</span>`;
         } else if (hasPhone) {
-          statusBadge = `<span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 11px;">Ready</span>`;
+          statusBadge = `<span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 11px;">Final • Eligible</span>`;
         } else {
           statusBadge = `<span class="badge" style="background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.35); font-size: 11px;">Missing Mobile</span>`;
         }
@@ -10670,22 +10855,24 @@
       document.getElementById('mPatientId').textContent = s.patientId || '-';
       document.getElementById('mAgeSex').textContent = `${s.age || 'N/A'} / ${s.sex || 'N/A'}`;
       document.getElementById('mStudyDateTime').textContent = `${s.studyDate || ''} at ${(s.studyTime || '').substring(0, 8)}`;
-      let statusDisplay = s.status || 'NEW';
-      if (s.status === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '')) {
-        statusDisplay = s.hasFinalPdf ? 'FINAL (Doc + PDF Ready)' : 'FINAL (Doc Only - Draft)';
-      }
+      const badgeMeta = getWorkflowBadgeMeta(s);
+      const statusDisplay = badgeMeta.subLabel ? `${badgeMeta.statusLabel} (${badgeMeta.subLabel})` : badgeMeta.statusLabel;
       document.getElementById('mModalityStatus').textContent = `${s.modality || 'US'} (${statusDisplay})`;
-      document.getElementById('mAccession').textContent = s.accessionNumber || 'N/A';
-      document.getElementById('mSeriesImages').textContent = `${s.series || 1} Series, ${s.images || 1} Instances`;
+      document.getElementById('mAccession').textContent = s.accessionNumber || s.hisReqNo || 'N/A';
+      document.getElementById('mSeriesImages').textContent = s.isHisPending
+        ? `Ordered in HIS (${s.hisStatus || 'Pending'})`
+        : `${s.series || 1} Series, ${s.images || 1} Instances`;
       document.getElementById('mProcedure').textContent = s.study || 'Diagnostic Imaging Examination';
       document.getElementById('mDoctor').textContent = s.referringPhysician || 'None Specified';
       document.getElementById('mFinalizedBy').textContent = s.finalizedBy || 'Pending Signature';
-      document.getElementById('mEquipment').textContent = `${s.manufacturer || ''} ${s.model || ''}`.trim() || 'PACS Archive';
+      document.getElementById('mEquipment').textContent = s.isHisPending
+        ? `AOSTA HIS (${s.department || 'OP'}${s.ward ? ' / ' + s.ward : ''})`
+        : (`${s.manufacturer || ''} ${s.model || ''}`.trim() || 'PACS Archive');
       document.getElementById('mStudyUid').textContent = s.studyUid || '-';
 
       const viewerUrl = getViewerUrl(s.studyUid);
       const modalViewerBtn = document.getElementById('modalViewerBtn');
-      if (currentPermissions && !currentPermissions.canOpenViewer) {
+      if (s.isHisPending || (currentPermissions && !currentPermissions.canOpenViewer)) {
         modalViewerBtn.style.display = 'none';
       } else {
         modalViewerBtn.style.display = 'inline-flex';
@@ -10694,7 +10881,7 @@
       }
 
       const dicomBtn = document.getElementById('modalDicomDownloadBtn');
-      if (currentPermissions && !currentPermissions.canDownloadDicom) {
+      if (s.isHisPending || (currentPermissions && !currentPermissions.canDownloadDicom)) {
         dicomBtn.style.display = 'none';
       } else {
         dicomBtn.style.display = 'inline-flex';
@@ -10820,7 +11007,7 @@
       if (type === 'ct_mr') {
         document.getElementById('advModality').value = 'CT/MR';
       } else if (type === 'unreported') {
-        document.getElementById('advStatus').value = 'NEW';
+        document.getElementById('advStatus').value = 'PENDING';
       } else if (type === 'high_slice') {
         document.getElementById('advMinSlices').value = '100';
       } else if (type === 'verified_today') {
@@ -10870,6 +11057,12 @@
       }
     }
 
+    function onAdvDateInputChange() {
+      advStudiesPool = null;
+      advLoadedRangeKey = '';
+      triggerAdvSearchQuery();
+    }
+
     async function triggerAdvSearchQuery() {
       const fromVal = document.getElementById('advDateFrom')?.value;
       const toVal = document.getElementById('advDateTo')?.value;
@@ -10881,12 +11074,13 @@
           advStudiesPool = null;
           advLoadedRangeKey = `${fromVal}_${toVal}`;
         } else if (advLoadedRangeKey !== `${fromVal}_${toVal}` || !Array.isArray(advStudiesPool)) {
-          const tbody = document.getElementById('advTableBody');
+          const tbody = document.getElementById('advSearchTableBody');
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="9"><div class="state-message"><div class="spinner"></div><p>Loading studies for ${fromVal} to ${toVal}...</p></div></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10"><div class="state-message"><div class="spinner"></div><p>Loading PACS + AOSTA HIS studies for ${fromVal} to ${toVal}...</p></div></td></tr>`;
           }
           try {
-            const res = await fetch(`/api/studies?from=${fromVal}&to=${toVal}&limit=5000`);
+            const includeHis = document.getElementById('toggleIncludeHis')?.checked !== false;
+            const res = await fetch(`/api/studies?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&includeHis=${includeHis ? '1' : '0'}&limit=5000`);
             const data = await res.json();
             if (data.success) {
               advStudiesPool = data.data || [];
@@ -10956,7 +11150,7 @@
 
         if (refQuery && !(item.referringPhysician || '').toLowerCase().includes(refQuery)) return false;
         if (studyQuery && !(item.study || '').toLowerCase().includes(studyQuery)) return false;
-        if (statusVal !== 'ALL' && String(item.status || 'NEW').trim().toUpperCase() !== statusVal) return false;
+        if (statusVal !== 'ALL' && !matchesWorkflowStatusFilter(item, statusVal)) return false;
         if (genderVal !== 'ALL' && String(item.sex || '').trim().toUpperCase() !== genderVal) return false;
 
         const imgs = parseInt(item.images, 10) || 1;
@@ -11030,47 +11224,25 @@
 
       let html = '';
       pageItems.forEach(s => {
-        const normStatus = String(s.status || 'NEW').trim().toUpperCase();
-        let statusClass = 'status-new';
-        let statusLabel = normStatus;
-        let statusTitle = '';
-
-        if (normStatus === 'FINAL') {
-          statusLabel = 'FINAL';
-          statusClass = 'status-final';
-          statusTitle = s.hasFinalPdf
-            ? 'Final Report Completed (Both Word Doc & Final PDF ready in PACS)'
-            : 'Final Report Signed in PACS (Word Doc ready; converts to PDF on open)';
-        } else if (normStatus === 'READ') {
-          if (s.finalizedBy && s.finalizedBy.trim() !== '') {
-            statusClass = 'status-final-doc';
-            statusLabel = 'READY';
-            statusTitle = 'Draft / Finalized Word Doc ready in PACS (Pending FINAL status)';
-          } else {
-            statusClass = 'status-read';
-            statusLabel = 'READ';
-            statusTitle = 'Read / In-Progress Study';
-          }
-        } else {
-          statusClass = 'status-new';
-          statusLabel = 'NEW';
-          statusTitle = 'New Unread Study';
-        }
-
+        const badgeMeta = getWorkflowBadgeMeta(s);
         const mod = s.modality || 'OTHER';
         const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
-        const viewerUrl = getViewerUrl(s.studyUid);
-        const hasReport = normStatus === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '');
+        const viewerUrl = s.isHisPending ? '#' : getViewerUrl(s.studyUid);
+        const hasReport = badgeMeta.stage === 'FINAL' || badgeMeta.stage === 'STUB' || badgeMeta.stage === 'WORKING';
 
         html += `
           <tr id="adv-row-${s.studyUid}" onclick="openModal('${s.studyUid}')">
             <td onclick="event.stopPropagation()" style="text-align: center;">
-              <button class="btn-expand" id="adv-expand-btn-${s.studyUid}" onclick="toggleAdvSeries(event, '${s.studyUid}')" title="Preview Series Thumbnails">+</button>
+              ${s.isHisPending
+                ? `<span title="Not yet in PACS" style="color: var(--text-dim); font-size: 11px;">&mdash;</span>`
+                : `<button class="btn-expand" id="adv-expand-btn-${s.studyUid}" onclick="toggleAdvSeries(event, '${s.studyUid}')" title="Preview Series Thumbnails">+</button>`
+              }
             </td>
             <td>
-              <span class="status-badge ${statusClass}" title="${escapeHtml(statusTitle)}">
-                ${statusLabel}
+              <span class="status-badge ${badgeMeta.statusClass}" title="${escapeHtml(badgeMeta.statusTitle)}">
+                ${badgeMeta.statusLabel}
               </span>
+              ${badgeMeta.subLabel ? `<span class="stage-sub-meta">${escapeHtml(badgeMeta.subLabel)}</span>` : ''}
             </td>
             <td>
               <div class="patient-cell">
@@ -11078,7 +11250,7 @@
                   ${escapeHtml(s.patientName || 'ANONYMOUS')}
                   ${(s.patientType === 'ZPATIENT' || s.isFakePatient) ? `<span class="badge" title="Hospital Fake / Test Patient (PATIENT TYPE: ZPATIENT)" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 9px; padding: 1px 5px; border-radius: 4px; vertical-align: middle; margin-left: 4px; font-weight: 700;">⛔ ZPATIENT</span>` : ''}
                 </span>
-                <span class="patient-id">ID: ${escapeHtml(s.patientId || '-')} &bull; ${escapeHtml(s.age || '')} ${escapeHtml(s.sex || '')}</span>
+                <span class="patient-id">ID: ${escapeHtml(s.patientId || '-')} &bull; ${escapeHtml(s.age || '')} ${escapeHtml(s.sex || '')}${s.patientType && s.patientType !== 'ZPATIENT' ? ` &bull; ${escapeHtml(s.patientType)}` : ''}</span>
               </div>
             </td>
             <td>
@@ -11086,7 +11258,7 @@
             </td>
             <td>
               <div style="font-weight: 600; color: var(--text-main);">${escapeHtml(s.study || '-')}</div>
-              <div style="font-size: 11px; color: var(--text-dim);">${escapeHtml(s.model || s.manufacturer || '')}</div>
+              <div style="font-size: 11px; color: var(--text-dim);">${escapeHtml(s.model || s.manufacturer || (s.procGroup ? `HIS Group: ${s.procGroup}` : ''))}</div>
             </td>
             <td>
               <div class="time-cell">
@@ -11096,12 +11268,12 @@
             </td>
             <td>
               <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted);">
-                ${escapeHtml(s.accessionNumber || '-')}
+                ${escapeHtml(s.accessionNumber || s.hisReqNo || '-')}
               </span>
             </td>
             <td>
               <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">
-                ${s.series || '1'} / ${s.images || '1'}
+                ${s.isHisPending ? 'Ordered' : `${s.series || '1'} / ${s.images || '1'}`}
               </span>
             </td>
             <td>
@@ -11116,7 +11288,9 @@
             </td>
             <td onclick="event.stopPropagation()" style="text-align: right;">
               <div class="action-cell" style="justify-content: flex-end;">
-                ${(!currentPermissions || currentPermissions.canOpenViewer) ? `
+                ${s.isHisPending ? `
+                  <span style="opacity: 0.7; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px dashed rgba(139, 92, 246, 0.4); color: #8b5cf6;" title="Registered in AOSTA HIS; awaiting PACS scan">Awaiting PACS</span>
+                ` : `${(!currentPermissions || currentPermissions.canOpenViewer) ? `
                   <a href="${viewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" class="btn-viewer" title="Launch ZeroFootprint DICOM Viewer">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     Viewer
@@ -11125,11 +11299,11 @@
                   <span style="opacity: 0.35; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px dashed var(--border-color); cursor: not-allowed;" title="Viewer requires Doctor or Radiologist role">Viewer</span>
                 `}
                 ${hasReport && (!currentPermissions || currentPermissions.canViewReports) ? `
-                  <button class="btn-report" onclick="openReportModal(event, '${s.studyUid}')" title="View / Print Diagnostic Radiology Report">
+                  <button class="btn-report" onclick="openReportModal(event, '${s.studyUid}')" title="${badgeMeta.stage === 'WORKING' ? 'Preview Draft Word Doc' : (badgeMeta.stage === 'STUB' ? 'Inspect Empty / Stub Report Doc' : 'View / Print Diagnostic Radiology Report')}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                    Report
+                    ${badgeMeta.stage === 'WORKING' ? 'Draft' : (badgeMeta.stage === 'STUB' ? 'Inspect' : 'Report')}
                   </button>
-                ` : ''}
+                ` : ''}`}
                 <button class="btn-info-sm" onclick="openModal('${s.studyUid}')" title="View Full Details">ℹ️</button>
               </div>
             </td>
@@ -11363,10 +11537,11 @@
 
       allStudies.forEach(s => {
         const mod = (s.modality || 'OTHER').toUpperCase();
-        const imgs = Math.max(1, parseInt(s.images, 10) || 1);
+        const imgs = s.isHisPending ? 0 : (Math.max(1, parseInt(s.images, 10) || 1));
         totalImages += imgs;
 
-        if (s.status === 'FINAL' || (s.finalizedBy && s.finalizedBy.trim() !== '')) {
+        const stage = getStudyWorkflowStage(s);
+        if (stage === 'FINAL') {
           finalCount++;
         }
 
@@ -11383,8 +11558,8 @@
         modStats[mod].count++;
         modStats[mod].images += imgs;
 
-        if (s.status === 'NEW') modStats[mod].statusNew++;
-        else if (s.status === 'READ') modStats[mod].statusRead++;
+        if (stage === 'HIS_PENDING' || stage === 'NEW') modStats[mod].statusNew++;
+        else if (stage === 'WORKING' || stage === 'STUB') modStats[mod].statusRead++;
         else modStats[mod].statusFinal++;
 
         if (s.studyTime && s.studyTime.length >= 2) {

@@ -385,8 +385,84 @@ async function keepPacsSessionAlive() {
 setInterval(keepPacsSessionAlive, 2 * 60 * 1000);
 keepPacsSessionAlive();
 
+const {
+  QUERY_ENDPOINTS: HIS_QB_ENDPOINTS,
+  FOWEB_ENDPOINTS: HIS_FOWEB_ENDPOINTS,
+  fetchAostaHisSnapshot,
+  reconcileHisWithPacsStudies
+} = require('./aostaHisService');
+
 // Fast bounded concurrency runner and short TTL caches
 const remotePdfHeadCache = new Map();
+const clinicalValidationCache = new Map();
+
+function inspectClinicalContentLocal(study) {
+  if (!study || study.isHisPending || study.status !== 'FINAL') return null;
+  const uid = String(study.studyUid || '');
+  const safeStudy = uid.replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!safeStudy) return null;
+
+  const docPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+  const pdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+  const docExists = fs.existsSync(docPath);
+  const pdfExists = fs.existsSync(pdfPath);
+  if (!docExists && !pdfExists) return null;
+
+  const mtimeMs = Math.max(
+    docExists ? fs.statSync(docPath).mtimeMs : 0,
+    pdfExists ? fs.statSync(pdfPath).mtimeMs : 0
+  );
+  const cached = clinicalValidationCache.get(uid);
+  if (cached && cached.mtimeMs === mtimeMs && cached.expiresAt > Date.now()) {
+    return cached.result;
+  }
+
+  // Fast path: if only Final_<uid>.pdf exists (rare ~13%), use pdftotext only when already cached or non-X-ray
+  if (!docExists && study.isXray) return null;
+
+  const check = validateFinalClinicalContent(uid);
+  const result = {
+    checked: true,
+    valid: Boolean(check.valid),
+    reason: check.reason || '',
+    bodyLineCount: check.bodyLineCount || 0,
+    clinicalChars: check.clinicalChars || 0,
+    preview: check.preview || ''
+  };
+  clinicalValidationCache.set(uid, {
+    mtimeMs,
+    result,
+    expiresAt: Date.now() + 10 * 60 * 1000
+  });
+  return result;
+}
+
+async function fetchFinalDocForValidation(studyUid) {
+  const safeStudy = String(studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!safeStudy) return false;
+  const docPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+  if (fs.existsSync(docPath) && fs.statSync(docPath).size > 200) return true;
+
+  const remoteDocUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(studyUid)}/Final_${encodeURIComponent(studyUid)}.doc`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch(remoteDocUrl, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return false;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > 200) {
+      fs.writeFileSync(docPath, buf);
+      return true;
+    }
+  } catch (_) { }
+  return false;
+}
+
+function getTodayIstYmdServer() {
+  const istMs = Date.now() + 5.5 * 60 * 60 * 1000;
+  return new Date(istMs).toISOString().slice(0, 10);
+}
 async function runWithConcurrency(items, concurrency, workerFn) {
   let index = 0;
   const workerCount = Math.max(1, Math.min(concurrency, items.length));
@@ -399,128 +475,346 @@ async function runWithConcurrency(items, concurrency, workerFn) {
   await Promise.all(workers);
 }
 
-// Fetch studies from PACS
+// AOSTA HIS EMR + PACS Reconciliation endpoint
+app.get('/api/his/reconcile', optionalAuth, async (req, res) => {
+  try {
+    const todayIst = getTodayIstYmdServer();
+    const fromYmd = String(req.query.from || todayIst).trim();
+    const toYmd = String(req.query.to || fromYmd).trim();
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+
+    const params = new URLSearchParams({ from: fromYmd, to: toYmd, limit: '5000', offset: '0' });
+    const [pacsRes, hisSnapshot] = await Promise.all([
+      fetch(`${PACS_HOST}/api_pacs.asp?${params.toString()}`),
+      fetchAostaHisSnapshot(fromYmd, toYmd, { timeoutMs: 10000, useCache: !forceRefresh })
+    ]);
+    const pacsJson = pacsRes.ok ? await pacsRes.json() : { data: [] };
+    const pacsStudies = Array.isArray(pacsJson?.data) ? pacsJson.data : [];
+    const { hisPendingStudies, hisSummary } = reconcileHisWithPacsStudies({
+      pacsStudies,
+      hisSnapshot,
+      isXrayStudyFn: isXrayStudy
+    });
+
+    res.json({
+      success: true,
+      from: fromYmd,
+      to: toYmd,
+      hisSummary,
+      pendingOrders: hisPendingStudies
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Fetch studies from PACS + AOSTA HIS EMR workflow reconciliation
 app.get('/api/studies', optionalAuth, async (req, res) => {
   try {
-    const { from, to, status, modality, search, limit, offset } = req.query;
+    const { from, to, status, modality, search, includeHis, hideZPatient, refresh, limit, offset } = req.query;
+    const todayIst = getTodayIstYmdServer();
+    const fromYmd = String(from || todayIst).trim();
+    const toYmd = String(to || fromYmd).trim();
+    const includeHisFlag = includeHis !== '0' && includeHis !== 'false';
+    const hideZPatientFlag = hideZPatient === '1' || hideZPatient === 'true';
+    const forceRefresh = refresh === '1' || refresh === 'true';
 
     const params = new URLSearchParams();
     if (from) params.append('from', from);
     if (to) params.append('to', to);
-    if (status) params.append('status', status);
-    if (modality) params.append('modality', modality);
-    if (search) params.append('search', search);
-    if (limit) params.append('limit', limit);
+    params.append('limit', limit || '5000');
     if (offset) params.append('offset', offset);
 
     const targetUrl = `${PACS_HOST}/api_pacs.asp?${params.toString()}`;
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const pacsPromise = (async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(targetUrl, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(`PACS server returned status ${response.status}`);
+        }
+        return await response.json();
+      } finally {
+        clearTimeout(timeout);
+      }
+    })();
 
-    const response = await fetch(targetUrl, { signal: controller.signal });
-    clearTimeout(timeout);
+    const hisPromise = includeHisFlag
+      ? fetchAostaHisSnapshot(fromYmd, toYmd, { timeoutMs: 7000, useCache: !forceRefresh }).catch(() => null)
+      : Promise.resolve(null);
 
-    if (!response.ok) {
-      throw new Error(`PACS server returned status ${response.status}`);
+    const [data, hisSnapshot] = await Promise.all([pacsPromise, hisPromise]);
+    if (!data || !data.success || !Array.isArray(data.data)) {
+      return res.json(data);
     }
 
-    const data = await response.json();
-    if (data && data.success && Array.isArray(data.data)) {
-      const now = Date.now();
-      const pendingRemoteChecks = [];
+    const now = Date.now();
+    const pendingRemoteChecks = [];
+    const pendingClinicalFetches = [];
 
-      // Normalize status and check local cached PDF/DOC files first (instant disk stat)
-      for (const s of data.data) {
-        s.status = String(s.status || 'NEW').trim().toUpperCase();
-        const isFinalized = s.status === 'FINAL' || Boolean(s.finalizedBy && String(s.finalizedBy).trim() !== '');
-        s.hasFinalDoc = isFinalized;
+    // 1. Normalize PACS studies & check local PDF/DOC cache + clinical content
+    for (const s of data.data) {
+      s.status = String(s.status || 'NEW').trim().toUpperCase();
+      s.isXray = isXrayStudy(s);
+      s.isHisPending = false;
+      const isPacsFinal = s.status === 'FINAL';
+      s.hasFinalDoc = isPacsFinal;
 
-        const safeStudy = String(s.studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
-        if (!safeStudy) {
-          s.hasFinalPdf = false;
-          continue;
-        }
+      const safeStudy = String(s.studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
+      if (!safeStudy) {
+        s.hasFinalPdf = false;
+        s.workflowStage = s.status === 'READ' ? 'WORKING' : (isPacsFinal ? 'FINAL' : 'NEW');
+        continue;
+      }
 
-        const localPdf = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
-        const modernPdf = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
-        const localDoc = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+      const localPdf = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
+      const modernPdf = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
+      const localDoc = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
 
-        if (fs.existsSync(modernPdf) || fs.existsSync(localPdf)) {
-          s.hasFinalPdf = true;
-          s.hasFinalDoc = true;
-          continue;
-        }
-        if (fs.existsSync(localDoc)) {
-          s.hasFinalDoc = true;
-        }
+      if (fs.existsSync(modernPdf) || fs.existsSync(localPdf)) {
+        s.hasFinalPdf = true;
+        s.hasFinalDoc = isPacsFinal;
+      } else if (fs.existsSync(localDoc)) {
+        s.hasFinalDoc = isPacsFinal;
+      }
 
-        if (isFinalized) {
+      if (isPacsFinal) {
+        if (!s.hasFinalPdf) {
           const cached = remotePdfHeadCache.get(s.studyUid);
           if (cached && cached.expiresAt > now) {
             s.hasFinalPdf = cached.hasFinalPdf;
           } else {
             pendingRemoteChecks.push(s);
           }
-        } else {
-          s.hasFinalPdf = false;
         }
-      }
 
-      // Batch check MongoDB for studies already known to have Final PDF
-      if (pendingRemoteChecks.length > 0) {
-        try {
-          const db = await connectDB().catch(() => null);
-          if (db) {
-            const pendingUids = pendingRemoteChecks.map(s => s.studyUid);
-            const dbFinalDocs = await db.collection('studies')
-              .find({ studyUid: { $in: pendingUids }, hasFinalPdf: true }, { projection: { studyUid: 1 } })
-              .toArray();
-            const dbPdfSet = new Set(dbFinalDocs.map(d => d.studyUid));
-            for (let i = pendingRemoteChecks.length - 1; i >= 0; i--) {
-              const s = pendingRemoteChecks[i];
-              if (dbPdfSet.has(s.studyUid)) {
-                s.hasFinalPdf = true;
-                remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: true, expiresAt: now + 5 * 60 * 1000 });
-                pendingRemoteChecks.splice(i, 1);
+        const localClinical = inspectClinicalContentLocal(s);
+        if (localClinical) {
+          s._clinicalCheck = localClinical;
+        } else if (!s.isXray) {
+          pendingClinicalFetches.push(s);
+        }
+      } else {
+        s.hasFinalPdf = false;
+      }
+    }
+
+    // 2. Batch check MongoDB for cached Final PDF & clinical validation flags
+    if (pendingRemoteChecks.length > 0 || pendingClinicalFetches.length > 0) {
+      try {
+        const db = await connectDB().catch(() => null);
+        if (db) {
+          const lookupUids = [...new Set([
+            ...pendingRemoteChecks.map(s => s.studyUid),
+            ...pendingClinicalFetches.map(s => s.studyUid)
+          ])];
+          const dbDocs = await db.collection('studies')
+            .find(
+              { studyUid: { $in: lookupUids } },
+              { projection: { studyUid: 1, hasFinalPdf: 1, clinicalContentValid: 1, clinicalCheckReason: 1, clinicalPreview: 1, isFakePatient: 1, patientType: 1 } }
+            )
+            .toArray();
+          const dbMap = new Map(dbDocs.map(d => [d.studyUid, d]));
+
+          for (let i = pendingRemoteChecks.length - 1; i >= 0; i--) {
+            const s = pendingRemoteChecks[i];
+            const dbDoc = dbMap.get(s.studyUid);
+            if (dbDoc && dbDoc.hasFinalPdf) {
+              s.hasFinalPdf = true;
+              remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: true, expiresAt: now + 5 * 60 * 1000 });
+              pendingRemoteChecks.splice(i, 1);
+            }
+          }
+
+          for (let i = pendingClinicalFetches.length - 1; i >= 0; i--) {
+            const s = pendingClinicalFetches[i];
+            const dbDoc = dbMap.get(s.studyUid);
+            if (dbDoc) {
+              if (dbDoc.isFakePatient && !s.isFakePatient) {
+                s.isFakePatient = true;
+                s.patientType = dbDoc.patientType || 'ZPATIENT';
+              }
+              if (typeof dbDoc.clinicalContentValid === 'boolean') {
+                s._clinicalCheck = {
+                  checked: true,
+                  valid: dbDoc.clinicalContentValid,
+                  reason: dbDoc.clinicalCheckReason || '',
+                  preview: dbDoc.clinicalPreview || ''
+                };
+                pendingClinicalFetches.splice(i, 1);
               }
             }
           }
-        } catch (_) { }
-      }
+        }
+      } catch (_) { }
+    }
 
-      // Probe remaining uncached FINAL studies with bounded concurrency (max 250 probes to keep large ranges fast)
-      const probeSlice = pendingRemoteChecks.slice(0, 250);
-      if (probeSlice.length > 0) {
-        await runWithConcurrency(probeSlice, 20, async (s) => {
-          try {
-            const pdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(s.studyUid)}/Final_${encodeURIComponent(s.studyUid)}.pdf`;
-            const headCtrl = new AbortController();
-            const headTimer = setTimeout(() => headCtrl.abort(), 1200);
-            const pdfRes = await fetch(pdfUrl, { method: 'HEAD', signal: headCtrl.signal });
-            clearTimeout(headTimer);
-            s.hasFinalPdf = !!pdfRes.ok;
-            remotePdfHeadCache.set(s.studyUid, {
-              hasFinalPdf: s.hasFinalPdf,
-              expiresAt: Date.now() + (s.hasFinalPdf ? 5 * 60 * 1000 : 45 * 1000)
-            });
-          } catch (_) {
-            s.hasFinalPdf = false;
-            remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: false, expiresAt: Date.now() + 30 * 1000 });
+    // 3. Probe uncached remote Final PDF HEAD + fetch uncached non-X-ray Final docs in parallel
+    const probeSlice = pendingRemoteChecks.slice(0, 200);
+    const fetchClinicalSlice = pendingClinicalFetches.slice(0, 40);
+
+    await Promise.all([
+      probeSlice.length > 0 ? runWithConcurrency(probeSlice, 20, async (s) => {
+        try {
+          const pdfUrl = `${PACS_HOST}/PACS_DATA/Reports/${encodeURIComponent(s.studyUid)}/Final_${encodeURIComponent(s.studyUid)}.pdf`;
+          const headCtrl = new AbortController();
+          const headTimer = setTimeout(() => headCtrl.abort(), 1200);
+          const pdfRes = await fetch(pdfUrl, { method: 'HEAD', signal: headCtrl.signal });
+          clearTimeout(headTimer);
+          s.hasFinalPdf = !!pdfRes.ok;
+          remotePdfHeadCache.set(s.studyUid, {
+            hasFinalPdf: s.hasFinalPdf,
+            expiresAt: Date.now() + (s.hasFinalPdf ? 5 * 60 * 1000 : 45 * 1000)
+          });
+        } catch (_) {
+          s.hasFinalPdf = false;
+          remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: false, expiresAt: Date.now() + 30 * 1000 });
+        }
+      }) : Promise.resolve(),
+      fetchClinicalSlice.length > 0 ? runWithConcurrency(fetchClinicalSlice, 12, async (s) => {
+        const downloaded = await fetchFinalDocForValidation(s.studyUid);
+        if (downloaded) {
+          s._clinicalCheck = inspectClinicalContentLocal(s);
+        }
+      }) : Promise.resolve()
+    ]);
+
+    // 4. Assign canonical workflowStage ('NEW' | 'WORKING' | 'STUB' | 'FINAL') on every PACS study
+    for (const s of data.data) {
+      if (s.hasFinalPdf === undefined) s.hasFinalPdf = false;
+      if (s.hasFinalDoc === undefined) s.hasFinalDoc = s.status === 'FINAL';
+
+      const chk = s._clinicalCheck || null;
+      delete s._clinicalCheck;
+
+      if (s.status === 'FINAL') {
+        if (!s.isXray && chk && chk.checked && !chk.valid) {
+          s.workflowStage = 'STUB';
+          s.isStubOrEmpty = true;
+          s.clinicalContentValid = false;
+          s.clinicalCheckReason = chk.reason;
+          s.clinicalPreview = chk.preview || '';
+        } else {
+          s.workflowStage = 'FINAL';
+          s.isStubOrEmpty = false;
+          if (chk && chk.checked) {
+            s.clinicalContentValid = chk.valid;
+            s.hasTypedReport = chk.valid;
+            s.clinicalCheckReason = chk.reason;
+            s.clinicalPreview = chk.preview || '';
+          } else {
+            s.clinicalContentValid = !s.isXray;
           }
-        });
+        }
+      } else if (s.status === 'READ') {
+        s.workflowStage = 'WORKING';
+        s.isStubOrEmpty = false;
+        s.hasFinalDoc = false;
+        s.hasFinalPdf = false;
+      } else {
+        s.workflowStage = 'NEW';
+        s.isStubOrEmpty = false;
+        s.hasFinalDoc = false;
+        s.hasFinalPdf = false;
       }
+    }
 
-      for (const s of data.data) {
-        if (s.hasFinalPdf === undefined) s.hasFinalPdf = false;
-        if (s.hasFinalDoc === undefined) s.hasFinalDoc = s.status === 'FINAL' || Boolean(s.finalizedBy && String(s.finalizedBy).trim() !== '');
+    // 5. Reconcile with AOSTA HIS EMR (tags ZPATIENT + produces HIS_PENDING items)
+    const { hisPendingStudies, hisSummary } = reconcileHisWithPacsStudies({
+      pacsStudies: data.data,
+      hisSnapshot,
+      isXrayStudyFn: isXrayStudy
+    });
+
+    // Persist real PACS studies (not synthetic HIS items) to MongoDB asynchronously
+    upsertStudies(data.data).catch(err => {
+      console.warn('[MongoDB Ingest] Auto-save notice:', err.message);
+    });
+
+    let combined = [...data.data, ...hisPendingStudies];
+    const zPatientTotal = combined.filter(s => s.isFakePatient || s.patientType === 'ZPATIENT').length;
+    if (hideZPatientFlag) {
+      combined = combined.filter(s => !(s.isFakePatient || s.patientType === 'ZPATIENT'));
+    }
+
+    // Sort newest studyDate + studyTime first so HIS Pending & PACS blend chronologically
+    combined.sort((a, b) => {
+      const da = `${a.studyDate || ''} ${a.studyTime || ''}`;
+      const dbStr = `${b.studyDate || ''} ${b.studyTime || ''}`;
+      return dbStr.localeCompare(da);
+    });
+
+    // Compute accurate workflow stage stats across all combined records (before status/modality filter)
+    const modCounts = {};
+    let cntHisPending = 0;
+    let cntNew = 0;
+    let cntWorking = 0;
+    let cntStub = 0;
+    let cntFinal = 0;
+    let cntFinalWithPdf = 0;
+
+    for (const item of combined) {
+      const m = String(item.modality || 'OTHER').trim().toUpperCase();
+      modCounts[m] = (modCounts[m] || 0) + 1;
+
+      if (item.workflowStage === 'HIS_PENDING') cntHisPending++;
+      else if (item.workflowStage === 'NEW') cntNew++;
+      else if (item.workflowStage === 'WORKING') cntWorking++;
+      else if (item.workflowStage === 'STUB') cntStub++;
+      else if (item.workflowStage === 'FINAL') {
+        cntFinal++;
+        if (item.hasFinalPdf) cntFinalWithPdf++;
       }
+    }
 
-      upsertStudies(data.data).catch(err => {
-        console.warn('[MongoDB Ingest] Auto-save notice:', err.message);
+    // Optional server-side filtering if caller specified status/modality/search params
+    let resultData = combined;
+    if (status && String(status).trim().toUpperCase() !== 'ALL') {
+      const reqSt = String(status).trim().toUpperCase();
+      resultData = resultData.filter(item => {
+        if (reqSt === 'PENDING') return item.workflowStage === 'HIS_PENDING' || item.workflowStage === 'NEW';
+        if (reqSt === 'READ' || reqSt === 'WORKING') return item.workflowStage === 'WORKING';
+        return item.workflowStage === reqSt;
       });
     }
-    res.json(data);
+    if (modality && String(modality).trim().toUpperCase() !== 'ALL') {
+      const reqMod = String(modality).trim().toUpperCase();
+      resultData = resultData.filter(item => String(item.modality || '').trim().toUpperCase() === reqMod);
+    }
+    if (search && String(search).trim() !== '') {
+      const q = String(search).trim().toLowerCase();
+      resultData = resultData.filter(item =>
+        (item.patientName || '').toLowerCase().includes(q) ||
+        (item.patientId || '').toLowerCase().includes(q) ||
+        (item.accessionNumber || '').toLowerCase().includes(q) ||
+        (item.modality || '').toLowerCase().includes(q) ||
+        (item.study || '').toLowerCase().includes(q) ||
+        (item.referringPhysician || '').toLowerCase().includes(q) ||
+        (item.finalizedBy || '').toLowerCase().includes(q)
+      );
+    }
+
+    res.json({
+      success: true,
+      data: resultData,
+      hisSummary,
+      stats: {
+        total: combined.length,
+        pacsTotal: data.data.length,
+        hisPending: cntHisPending,
+        new: cntNew,
+        read: cntWorking,
+        working: cntWorking,
+        stub: cntStub,
+        final: cntFinal,
+        finalWithPdf: cntFinalWithPdf,
+        zPatient: zPatientTotal,
+        archiveTotal: data.stats?.archiveTotal || 0,
+        modalities: modCounts
+      }
+    });
   } catch (error) {
     console.error('Error fetching PACS studies:', error.message);
     res.status(502).json({
@@ -1533,12 +1827,7 @@ async function checkHisPatientType(patientId, studyDate = null) {
   const frmDate = formatToHisDate(studyDate);
   const toDate = formatToHisDate(new Date());
 
-  const qbEndpoints = [
-    process.env.HIS_QUERYBUILDER_URL,
-    'http://172.19.0.1:18080/BB15SE/QueryBuilder/wsQueryBuilder.asmx/Getdataset1',
-    'http://127.0.0.1:18080/BB15SE/QueryBuilder/wsQueryBuilder.asmx/Getdataset1',
-    'http://192.168.103.37/BB15SE/QueryBuilder/wsQueryBuilder.asmx/Getdataset1'
-  ].filter(Boolean);
+  const qbEndpoints = HIS_QB_ENDPOINTS;
 
   const sqlQuery = `Use kmch_frontoffice Exec Fo_Rpt_OPPatdetailsprint_QB @frmdate = '${frmDate}' , @todate = '${toDate}' , @regno = '${cleanId}' , @patname = '' , @docid = '0' , @IncludingDirectIP = '1' , @Visittype = '0' , @PatType = '0' , @MatrixFormat = '0' , @ReferredSource = '0' , @Type = '0' , @ClassId = '0' , @CorporateId = '0' , @Corporate_type = '0' , @depid = '0' , @RefDocCity = '0' , @ReligionId = '0' , @RefDocDays = '0' , @RefDocId = '0' , @VisitCategory = '' `;
 
@@ -1821,12 +2110,7 @@ async function resolvePatientPhone(patientId, studyDate = null) {
   }
 
   // 3. Query Central Hospital HIS WebService API (Fo_Patient_Detail_15SE)
-  const hisEndpoints = [
-    process.env.HIS_API_URL,
-    'http://172.19.0.1:18080/BB15SE/FrontOfficeCS/FOWebService.asmx/GetJSONData',
-    'http://127.0.0.1:18080/BB15SE/FrontOfficeCS/FOWebService.asmx/GetJSONData',
-    'http://192.168.103.37/BB15SE/FrontOfficeCS/FOWebService.asmx/GetJSONData'
-  ].filter(Boolean);
+  const hisEndpoints = HIS_FOWEB_ENDPOINTS;
 
   for (const endpoint of hisEndpoints) {
     const blockedUntil = hisUnreachableUntil.get(endpoint) || 0;
@@ -2462,7 +2746,6 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
     const studyUid = study.studyUid;
     const safeStudy = studyUid.replace(/[^a-zA-Z0-9._-]/g, '');
     const isFinalized = (study.status || '').toUpperCase() === 'FINAL' ||
-      Boolean(study.finalizedBy && String(study.finalizedBy).trim()) ||
       Boolean(study.hasFinalPdf || study.hasFinalDoc);
 
     let pdfResult = null;

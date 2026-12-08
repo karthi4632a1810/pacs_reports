@@ -13,6 +13,7 @@ services:
 
   # 2. Backend Gateway & DICOM Processing Server - Port 2020
   pacs-backend:
+    init: true
     build:
       context: .
       dockerfile: Dockerfile.backend
