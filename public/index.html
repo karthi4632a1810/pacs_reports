@@ -33,8 +33,10 @@
       --bg-card: rgba(255, 255, 255, 0.96);
       --bg-card-hover: #f1f5f9;
       --bg-card-active: #e2e8f0;
+      --bg-hover: #f1f5f9;
       --bg-input: #ffffff;
       --bg-th: #f8fafc;
+      --primary: #0284c7;
       --border-color: #e2e8f0;
       --border-subtle: rgba(226, 232, 240, 0.9);
       --border-accent: rgba(2, 132, 199, 0.4);
@@ -77,8 +79,10 @@
       --bg-card: rgba(17, 24, 39, 0.85);
       --bg-card-hover: rgba(30, 41, 59, 0.85);
       --bg-card-active: rgba(51, 65, 85, 0.9);
+      --bg-hover: rgba(30, 41, 59, 0.7);
       --bg-input: rgba(15, 23, 42, 0.7);
       --bg-th: rgba(17, 24, 39, 0.95);
+      --primary: #38bdf8;
       --border-color: rgba(255, 255, 255, 0.08);
       --border-subtle: rgba(255, 255, 255, 0.05);
       --border-accent: rgba(56, 189, 248, 0.3);
@@ -1494,6 +1498,7 @@
     .mod-MR { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
     .mod-CR { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
     .mod-XA { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+    .mod-MG { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
     .mod-OTHER { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
     [data-theme="dark"] .mod-US { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
@@ -1502,7 +1507,15 @@
     [data-theme="dark"] .mod-MR { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
     [data-theme="dark"] .mod-CR { background: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.35); }
     [data-theme="dark"] .mod-XA { background: rgba(20, 184, 166, 0.15); color: #2dd4bf; border: 1px solid rgba(20, 184, 166, 0.35); }
+    [data-theme="dark"] .mod-MG { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
     [data-theme="dark"] .mod-OTHER { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    .patient-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
 
     .patient-name {
       font-weight: 600;
@@ -1783,96 +1796,241 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Main Application Navigation Bar (Top-level View Switcher) */
+    /* Main Application Navigation Bar (Top-level View Switcher - Centered Segmented Dock) */
     .app-main-nav {
       position: relative;
-      z-index: 10;
+      z-index: 20;
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      margin-bottom: 20px;
-      padding: 8px 12px;
-      background: var(--bg-card);
-      backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      flex-wrap: wrap;
-      gap: 12px;
-      box-shadow: var(--shadow-sm);
+      width: 100%;
+      margin: 4px auto 22px;
+      overflow: visible;
     }
 
     .app-nav-tabs {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      display: inline-flex;
+      align-items: stretch;
+      justify-content: center;
+      flex-wrap: nowrap;
+      border-radius: 8px;
+      background-image: linear-gradient(
+        180deg,
+        #ffffff 13%,
+        #f8fafc 45%,
+        #eef2f7 88%
+      );
+      border: 1px solid #cbd5e1;
+      color: var(--text-muted);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+      box-shadow:
+        0 2px 6px rgba(15, 23, 42, 0.06),
+        0 8px 20px -4px rgba(15, 23, 42, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      overflow: visible;
+    }
+
+    [data-theme="dark"] .app-nav-tabs {
+      background-image: linear-gradient(
+        180deg,
+        #1e293b 13%,
+        #111827 45%,
+        #090d16 88%
+      );
+      border-color: rgba(255, 255, 255, 0.09);
+      color: rgba(248, 250, 252, 0.65);
+      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85);
+      box-shadow:
+        1px 2px 4px rgba(0, 0, 0, 0.45),
+        0 6px 18px rgba(2, 6, 23, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .app-nav-tab {
+      position: relative;
       display: inline-flex;
+      flex-direction: row-reverse;
       align-items: center;
-      gap: 9px;
-      padding: 10px 20px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-color);
-      background: rgba(0, 0, 0, 0.03);
-      color: var(--text-muted);
-      font-size: 14px;
-      font-weight: 700;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 120px;
+      padding: 2px 4px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 0.875rem;
+      line-height: 1.1rem;
+      font-weight: 600;
       cursor: pointer;
       user-select: none;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    [data-theme="dark"] .app-nav-tab {
-      background: rgba(255, 255, 255, 0.04);
-      border-color: rgba(255, 255, 255, 0.08);
+      text-shadow: inherit;
+      transition: color 120ms ease, background 150ms ease, text-shadow 150ms ease, box-shadow 150ms ease;
     }
 
-    .app-nav-tab:hover {
-      background: rgba(2, 132, 199, 0.08);
-      color: #0284c7;
-      border-color: rgba(2, 132, 199, 0.35);
-      transform: translateY(-1px);
+    .app-nav-tab:first-of-type {
+      border-top-left-radius: 7px;
+      border-bottom-left-radius: 7px;
     }
-    [data-theme="dark"] .app-nav-tab:hover {
-      background: rgba(14, 165, 233, 0.12);
+
+    .app-nav-tab:last-of-type,
+    .app-nav-tab.is-last-visible {
+      border-top-right-radius: 7px;
+      border-bottom-right-radius: 7px;
+    }
+
+    .app-nav-tab:not(:first-of-type) {
+      border-left: 1px solid #cbd5e1;
+      box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.9);
+    }
+
+    [data-theme="dark"] .app-nav-tab:not(:first-of-type) {
+      border-left: 1px solid rgba(0, 0, 0, 0.72);
+      box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .app-nav-tab:not(.active):hover {
       color: var(--text-main);
-      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(2, 132, 199, 0.05);
+    }
+
+    [data-theme="dark"] .app-nav-tab:not(.active):hover {
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.035);
     }
 
     .app-nav-tab.active {
-      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-      color: #ffffff;
-      border-color: #0284c7;
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-    }
-
-    .app-nav-tab .nav-badge {
-      font-size: 11px;
+      color: #0369a1;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-      background: rgba(0, 0, 0, 0.06);
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-    }
-    [data-theme="dark"] .app-nav-tab .nav-badge {
-      background: rgba(0, 0, 0, 0.3);
-      color: inherit;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: linear-gradient(
+        180deg,
+        rgba(2, 132, 199, 0.08) 0%,
+        rgba(37, 99, 235, 0.13) 100%
+      );
+      text-shadow: 0 0 12px rgba(2, 132, 199, 0.2);
+      box-shadow: inset 0 -2px 0 #0284c7;
     }
 
-    .app-nav-tab.active .nav-badge {
-      background: rgba(255, 255, 255, 0.22);
-      border-color: rgba(255, 255, 255, 0.35);
-      color: #ffffff;
+    .app-nav-tab.active:not(:first-of-type) {
+      box-shadow:
+        inset 1px 0 0 rgba(255, 255, 255, 0.75),
+        inset 0 -2px 0 #0284c7;
     }
 
-    .app-nav-info {
-      display: flex;
+    [data-theme="dark"] .app-nav-tab.active {
+      color: #38bdf8;
+      background: linear-gradient(
+        180deg,
+        rgba(56, 189, 248, 0.12) 0%,
+        rgba(2, 132, 199, 0.05) 100%
+      );
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+      box-shadow: inset 0 -2px 0 #38bdf8;
+    }
+
+    [data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
+      box-shadow:
+        inset 1px 0 0 rgba(56, 189, 248, 0.18),
+        inset 0 -2px 0 #38bdf8;
+    }
+
+    .app-nav-tab:hover {
+      z-index: 4;
+    }
+
+    .app-nav-tab:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: -2px;
+      z-index: 5;
+    }
+
+    .app-nav-tab .nav-label {
+      padding: 0.75ch 0.75ch 0.75ch 1.1ch;
+      white-space: nowrap;
+    }
+
+    .app-nav-tab .icon {
+      padding: 0.75ch 1ch 0.75ch 0.5ch;
+      position: relative;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding-right: 6px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .app-nav-tab .icon > svg {
+      width: 16px;
+      height: 16px;
+      max-width: 16px;
+      display: block;
+      transition: transform 120ms ease;
+    }
+
+    .app-nav-tab .icon .subicon {
+      text-shadow: none;
+      transition: all 80ms cubic-bezier(0.4, 0, 0.2, 1);
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+      border: 2px solid #e0f2fe;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .app-nav-tab .icon .subicon.subicon-whatsapp {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+      border-color: #d1fae5;
+    }
+
+    [data-theme="dark"] .app-nav-tab .icon .subicon {
+      background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.45);
+    }
+
+    [data-theme="dark"] .app-nav-tab .icon .subicon.subicon-whatsapp {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+    }
+
+    .app-nav-tab:hover > .icon .subicon {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border-radius: 9999px;
+      top: -13px;
+      right: -12px;
+      font-size: 11px;
+      border-color: #ffffff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.45);
+    }
+
+    .app-nav-tab:hover > .icon .subicon.subicon-whatsapp {
+      border-color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.45);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .app-nav-tab,
+      .app-nav-tab .icon > svg,
+      .app-nav-tab .icon .subicon {
+        transition: none;
+      }
     }
 
     .pulse-indicator {
@@ -2115,22 +2273,29 @@
       .analytics-kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .analytics-charts-grid { grid-template-columns: 1fr; }
       .chart-panel-full { grid-column: span 1; }
-      .app-main-nav { flex-direction: column; align-items: stretch; gap: 8px; }
-      .app-nav-tabs {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: nowrap !important;
-        align-items: center;
-        gap: 6px;
+      .app-main-nav {
+        justify-content: flex-start;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        white-space: nowrap;
-        width: 100%;
-        padding-bottom: 4px;
+        padding: 14px 10px 4px;
+        margin-top: -10px;
+        margin-bottom: 16px;
       }
-      .app-nav-tabs::-webkit-scrollbar { display: none; }
-      .app-nav-tab { flex-shrink: 0; white-space: nowrap; }
+      .app-main-nav::-webkit-scrollbar { display: none; }
+      .app-nav-tabs {
+        display: inline-flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        margin: 0 auto;
+        flex-shrink: 0;
+      }
+      .app-nav-tab {
+        min-width: auto;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
       .admin-nav-bar {
         display: flex;
         flex-direction: row;
@@ -2233,7 +2398,9 @@
       .telemetry-grid { grid-template-columns: 1fr !important; }
       .brand-section { flex-direction: column; align-items: flex-start; gap: 6px; }
       .header-actions { flex-direction: row; flex-wrap: wrap; gap: 6px; }
-      .app-nav-tab { padding: 8px 12px; font-size: 12px; }
+      .app-nav-tab { font-size: 12px; }
+      .app-nav-tab .nav-label { padding: 0.65ch 0.4ch 0.65ch 0.85ch; }
+      .app-nav-tab .icon { padding: 0.65ch 0.85ch 0.65ch 0.35ch; }
       .admin-nav-tab { padding: 8px 12px; font-size: 12px; }
       .btn { padding: 7px 12px; font-size: 12px; min-height: 38px; }
       .btn-icon { width: 34px; height: 34px; }
@@ -3551,6 +3718,768 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* ============================================================
+       ✨ PREMIUM UI REFRESH (v2)
+       A refined clinical layer on top of the existing system:
+       calmer surfaces, crisper type, softer elevation, clearer
+       focus states and friendlier, more consistent controls.
+       ============================================================ */
+    :root,
+    [data-theme="light"] {
+      --bg-primary: #f3f6fb;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f7f9fd;
+      --bg-card-active: #eef3fa;
+      --bg-hover: #f4f7fb;
+      --bg-input: #ffffff;
+      --bg-th: #f8fafc;
+      --border-color: #e5eaf2;
+      --border-subtle: rgba(15, 23, 42, 0.06);
+      --border-accent: rgba(2, 132, 199, 0.32);
+      --text-main: #0b1626;
+      --text-muted: #55647a;
+      --text-dim: #7c8ba1;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 12px 28px -16px rgba(16, 24, 40, 0.25), 0 2px 6px rgba(16, 24, 40, 0.04);
+      --shadow-lg: 0 32px 64px -24px rgba(16, 24, 40, 0.28), 0 8px 20px -12px rgba(16, 24, 40, 0.12);
+      --radius-sm: 9px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #080d18;
+      --bg-secondary: #0f1727;
+      --bg-card: rgba(17, 26, 43, 0.92);
+      --bg-card-hover: rgba(28, 40, 62, 0.9);
+      --bg-card-active: rgba(38, 53, 79, 0.95);
+      --bg-hover: rgba(28, 40, 62, 0.65);
+      --bg-input: rgba(11, 18, 32, 0.8);
+      --bg-th: rgba(13, 21, 36, 0.96);
+      --border-color: rgba(255, 255, 255, 0.075);
+      --border-subtle: rgba(255, 255, 255, 0.045);
+      --border-accent: rgba(56, 189, 248, 0.3);
+      --text-main: #f3f7fd;
+      --text-muted: #9aabc2;
+      --text-dim: #6f8099;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 14px 34px -18px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.3);
+      --shadow-lg: 0 34px 70px -28px rgba(0, 0, 0, 0.9), 0 10px 24px -14px rgba(0, 0, 0, 0.5);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(1100px 520px at 8% -10%, rgba(2, 132, 199, 0.1), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgba(99, 102, 241, 0.07), transparent 55%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    [data-theme="dark"] body,
+    body[data-theme="dark"] {
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(1100px 520px at 8% -10%, rgba(6, 182, 212, 0.09), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgba(99, 102, 241, 0.07), transparent 55%);
+    }
+
+    ::selection {
+      background: rgba(2, 132, 199, 0.22);
+      color: var(--text-main);
+    }
+
+    :where(button, a, input, select, textarea):focus-visible {
+      outline: 2px solid rgba(2, 132, 199, 0.6);
+      outline-offset: 2px;
+      border-radius: inherit;
+    }
+
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.28);
+      border-radius: 999px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.45);
+      background-clip: content-box;
+    }
+
+    .app-container {
+      padding: 24px 30px 48px;
+    }
+
+    /* ---- Top header: quieter glass, stronger hierarchy ---- */
+    header {
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 9px 14px;
+      min-height: 56px;
+      margin-bottom: 16px;
+      box-shadow:
+        0 1px 2px rgba(16, 24, 40, 0.04),
+        0 8px 24px -18px rgba(16, 24, 40, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    [data-theme="dark"] header {
+      background: rgba(14, 22, 38, 0.82);
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.4),
+        0 10px 30px -18px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(140deg, #0ea5e9 0%, #2563eb 58%, #4f46e5 100%);
+      box-shadow:
+        0 6px 16px -6px rgba(37, 99, 235, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .brand-info h1 {
+      font-size: 15.5px;
+      letter-spacing: -0.35px;
+    }
+
+    .brand-title-accent {
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-info p {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .live-badge {
+      padding: 2px 8px;
+      font-size: 9px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ---- Unified header controls ---- */
+    [data-theme] .clock-display,
+    [data-theme] .auto-refresh-selector,
+    [data-theme] .btn-header-refresh,
+    [data-theme] .theme-toggle-btn,
+    [data-theme] .services-badge,
+    [data-theme] .user-pill {
+      height: 32px;
+      border-radius: 9px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      box-shadow: none;
+    }
+
+    [data-theme] .clock-display {
+      padding: 0 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.2px;
+    }
+
+    [data-theme] .btn-header-refresh:hover,
+    [data-theme] .theme-toggle-btn:hover,
+    [data-theme] .services-badge:hover,
+    [data-theme] .services-dropdown-widget.open .services-badge,
+    [data-theme] .user-pill:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-accent);
+      color: var(--text-main);
+    }
+
+    [data-theme] .theme-toggle-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    [data-theme] .user-pill {
+      padding: 0 10px 0 5px;
+    }
+
+    .user-avatar {
+      border: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(140deg, #0ea5e9, #4f46e5);
+    }
+
+    [data-theme="light"] .user-role-badge {
+      background: rgba(2, 132, 199, 0.1);
+      color: #0369a1;
+      border-color: rgba(2, 132, 199, 0.25);
+    }
+
+    .services-dropdown-menu {
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .service-menu-item {
+      border-radius: 9px;
+      background: var(--bg-primary);
+    }
+
+    /* ---- Navigation: clean segmented dock ---- */
+    .app-nav-tabs {
+      gap: 4px;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border-color);
+      background-image: none;
+      background-color: var(--bg-card);
+      text-shadow: none;
+      box-shadow:
+        0 1px 2px rgba(16, 24, 40, 0.04),
+        0 8px 22px -18px rgba(16, 24, 40, 0.4);
+    }
+
+    [data-theme="dark"] .app-nav-tabs {
+      background-image: none;
+      background-color: rgba(17, 26, 43, 0.9);
+      border-color: var(--border-color);
+      text-shadow: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    .app-nav-tab {
+      padding: 0;
+      min-width: auto;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-shadow: none;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .app-nav-tab:not(:first-of-type),
+    [data-theme="dark"] .app-nav-tab:not(:first-of-type) {
+      border-left: none;
+      box-shadow: none;
+    }
+
+    .app-nav-tab:first-of-type,
+    .app-nav-tab:last-of-type,
+    .app-nav-tab.is-last-visible {
+      border-radius: 10px;
+    }
+
+    .app-nav-tab:not(.active):hover,
+    [data-theme="dark"] .app-nav-tab:not(.active):hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .app-nav-tab.active,
+    [data-theme="dark"] .app-nav-tab.active,
+    .app-nav-tab.active:not(:first-of-type),
+    [data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
+      color: #0369a1;
+      background: rgba(2, 132, 199, 0.1);
+      box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.18);
+      text-shadow: none;
+    }
+
+    [data-theme="dark"] .app-nav-tab.active,
+    [data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.24);
+    }
+
+    .app-nav-tab .nav-label {
+      padding: 0 10px 0 14px;
+      font-weight: inherit;
+    }
+
+    .app-nav-tab .icon {
+      padding: 10px 14px 10px 10px;
+    }
+
+    [data-theme] .minimal-badge {
+      height: 32px;
+      border-radius: 9px;
+    }
+
+    .app-nav-tab .icon > svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* ---- KPI cards ---- */
+    .kpi-grid {
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      padding: 18px 20px 17px;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    [data-theme="light"] .kpi-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-accent);
+    }
+
+    .kpi-card.active {
+      border-color: rgba(2, 132, 199, 0.55);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12), var(--shadow-md);
+    }
+
+    .kpi-card::before {
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      opacity: 0.9;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      color: var(--text-dim);
+    }
+
+    .kpi-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-size: 17px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .kpi-his-pending .kpi-icon { background: rgba(139, 92, 246, 0.13); color: #7c3aed; }
+    .kpi-stub .kpi-icon { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+    [data-theme="dark"] .kpi-his-pending .kpi-icon { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+    [data-theme="dark"] .kpi-stub .kpi-icon { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+    .kpi-value {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -1.2px;
+      margin-bottom: 7px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.02;
+    }
+
+    .kpi-subtext {
+      font-size: 11.5px;
+      letter-spacing: 0.01em;
+      line-height: 1.35;
+    }
+
+    /* ---- Chips & filter controls ---- */
+    .modality-pills-bar {
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .modality-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--bg-secondary);
+      border-color: var(--border-color);
+      box-shadow: none;
+    }
+
+    .modality-chip:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-accent);
+    }
+
+    .modality-chip.active {
+      background: rgba(2, 132, 199, 0.1);
+      border-color: rgba(2, 132, 199, 0.4);
+      color: #0369a1;
+      box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.12);
+    }
+
+    .filter-panel {
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .date-preset-group,
+    .status-tab-group {
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--bg-primary);
+      gap: 3px;
+    }
+
+    .preset-btn,
+    .status-tab {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .preset-btn:hover,
+    .status-tab:hover {
+      background: rgba(2, 132, 199, 0.06);
+    }
+
+    .preset-btn.active {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.55);
+    }
+
+    [data-theme="light"] .status-tab.active {
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
+    .date-input-wrap {
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: none;
+    }
+
+    .search-box {
+      border-radius: 11px;
+      padding: 10px 14px;
+      box-shadow: none;
+    }
+
+    .search-box:focus-within {
+      border-color: rgba(2, 132, 199, 0.5);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    /* ---- Tables ---- */
+    .table-container {
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-header-bar {
+      padding: 16px 22px;
+      background: transparent;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .result-count-badge {
+      padding: 4px 10px;
+      background: rgba(2, 132, 199, 0.09);
+      color: #0369a1;
+      font-weight: 700;
+    }
+
+    th {
+      padding: 13px 18px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      background: var(--bg-th);
+      border-bottom: 1px solid var(--border-color);
+      backdrop-filter: blur(8px);
+    }
+
+    td {
+      padding: 14px 18px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background-color: var(--bg-hover);
+    }
+
+    .patient-name {
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .patient-id,
+    .time-cell {
+      letter-spacing: 0.01em;
+    }
+
+    .pagination-bar {
+      padding: 14px 22px;
+      background: transparent;
+    }
+
+    .page-btn {
+      border-radius: 9px;
+      height: 32px;
+      box-shadow: none;
+    }
+
+    .page-btn.active {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-color: transparent;
+      box-shadow: 0 4px 12px -4px rgba(2, 132, 199, 0.6);
+    }
+
+    /* ---- Buttons ---- */
+    .btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+      box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 24px -8px rgba(2, 132, 199, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      border-color: var(--border-color);
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-accent);
+    }
+
+    .btn-icon {
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-accent);
+      color: var(--text-main);
+    }
+
+    .btn-viewer {
+      background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+      border-radius: 9px;
+      box-shadow: 0 4px 12px -5px rgba(2, 132, 199, 0.6);
+    }
+
+    [data-theme="light"] .btn-report {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #047857;
+    }
+
+    [data-theme="light"] .btn-report:hover {
+      background: #d1fae5;
+      border-color: #6ee7b7;
+    }
+
+    .btn-expand {
+      border-radius: 7px;
+    }
+
+    /* ---- Cards across analytics / search / admin ---- */
+    .adv-search-card,
+    .chart-panel {
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .analytics-card {
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .analytics-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .a-card-val {
+      font-size: 27px;
+      letter-spacing: -0.8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-tag,
+    .adv-preset-pill {
+      border-radius: 999px;
+    }
+
+    .adv-input,
+    .adv-select {
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .adv-input:focus,
+    .adv-select:focus {
+      border-color: rgba(2, 132, 199, 0.5);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    /* ---- Login: premium welcome card ---- */
+    [data-theme="light"] .login-screen-view {
+      background:
+        radial-gradient(900px 500px at 50% 0%, rgba(14, 165, 233, 0.16), transparent 60%),
+        radial-gradient(700px 420px at 90% 100%, rgba(99, 102, 241, 0.1), transparent 60%),
+        #eef3fa;
+    }
+
+    .auth-login-card {
+      border-radius: 22px;
+      padding: 32px;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+    }
+
+    [data-theme="light"] .auth-login-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border-color: rgba(15, 23, 42, 0.08);
+      box-shadow: 0 40px 80px -32px rgba(15, 23, 42, 0.35), 0 8px 20px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    [data-theme="dark"] .auth-login-card {
+      background: linear-gradient(180deg, #0f1727 0%, #0b1220 100%);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .auth-brand-head {
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+    }
+
+    .auth-brand-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(140deg, #0ea5e9 0%, #2563eb 58%, #4f46e5 100%);
+      box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .auth-brand-text h2 {
+      font-size: 19px;
+      letter-spacing: -0.4px;
+    }
+
+    .auth-input-group label {
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .auth-input-wrapper input {
+      padding: 12px 14px 12px 40px;
+      border-radius: 11px;
+      font-size: 14px;
+    }
+
+    .auth-input-wrapper input:focus {
+      border-color: rgba(2, 132, 199, 0.6);
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.12);
+    }
+
+    .auth-submit-btn {
+      padding: 13px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+      box-shadow: 0 10px 24px -10px rgba(2, 132, 199, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      letter-spacing: 0.01em;
+    }
+
+    .auth-submit-btn:hover {
+      background: linear-gradient(135deg, #0284c7 0%, #075985 100%);
+      box-shadow: 0 14px 30px -12px rgba(2, 132, 199, 0.75);
+    }
+
+    [data-theme="light"] .demo-role-card {
+      background: #f8fafd;
+      border-color: var(--border-color);
+    }
+
+    [data-theme="light"] .demo-role-card:hover {
+      background: #eff6ff;
+      border-color: rgba(2, 132, 199, 0.35);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .demo-role-card {
+      border-radius: 10px;
+    }
+
+    /* ---- Misc friendliness ---- */
+    [data-theme="light"] .wm-filter-pill:hover,
+    [data-theme="light"] .wm-date-pill:hover,
+    [data-theme="light"] .wm-view-tab:hover {
+      background: var(--bg-hover);
+    }
+
+    .admin-log-filter-btn {
+      border-radius: 999px;
+    }
+
+    @media (max-width: 1024px) {
+      .app-container { padding: 16px 14px 32px; }
+      .app-nav-tabs { padding: 4px; }
+      .app-nav-tab .icon { padding: 9px 12px 9px 9px; }
+      .app-nav-tab .nav-label { padding: 0 9px 0 12px; }
+    }
+
+    @media (max-width: 768px) {
+      .app-container { padding: 12px 10px 28px; }
+      header { padding: 10px 12px; }
+      .kpi-grid { gap: 10px; }
+      .kpi-card { padding: 14px; border-radius: 14px; }
+      .kpi-value { font-size: 26px; letter-spacing: -0.8px; }
+      .kpi-icon { width: 32px; height: 32px; border-radius: 9px; font-size: 15px; }
+      .filter-panel { padding: 14px; border-radius: 14px; }
+      .table-header-bar { padding: 12px 14px; }
+      th, td { padding: 10px 12px; }
+      .auth-login-card { padding: 22px 18px; border-radius: 18px; }
+    }
   </style>
 </head>
 <body data-theme="light">
@@ -3816,37 +4745,40 @@
     </header>
 
     <!-- Main Application Navigation Bar (Top-level View Switcher) -->
-    <nav class="app-main-nav" id="appMainNav">
+    <nav class="app-main-nav" id="appMainNav" aria-label="Primary Navigation">
       <div class="app-nav-tabs">
-        <button class="app-nav-tab active" id="tabWorklistBtn" onclick="switchMainView('worklist')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Studies Worklist</span>
-          <span class="nav-badge" id="navWorklistCount">0</span>
+        <button type="button" class="app-nav-tab active" id="tabWorklistBtn" onclick="switchMainView('worklist')" title="Studies Worklist — Live DICOM &amp; HIS worklist">
+          <span class="icon">
+            <span class="subicon" id="navWorklistCount">0</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span class="nav-label">Studies Worklist</span>
         </button>
-        <button class="app-nav-tab" id="tabAdvSearchBtn" onclick="switchMainView('search')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>Advanced Search</span>
-          <span class="nav-badge">Archive &amp; Worklist</span>
+        <button type="button" class="app-nav-tab" id="tabAdvSearchBtn" onclick="switchMainView('search')" title="Archive &amp; Worklist — Search across historical archive">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <span class="nav-label">Advanced Search</span>
         </button>
-        <button class="app-nav-tab" id="tabAnalyticsBtn" onclick="switchMainView('analytics')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-          <span>Department Analytics</span>
-          <span class="nav-badge">Telemetry &amp; Slices</span>
+        <button type="button" class="app-nav-tab" id="tabAnalyticsBtn" onclick="switchMainView('analytics')" title="Telemetry &amp; Slices — Department modality and reporting analytics">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          </span>
+          <span class="nav-label">Department Analytics</span>
         </button>
-        <button class="app-nav-tab" id="tabWhatsAppMonitorBtn" onclick="switchMainView('whatsapp')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span>WhatsApp Monitor</span>
-          <span class="nav-badge" id="navWhatsAppCount" style="background: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(16, 185, 129, 0.35);">Live</span>
+        <button type="button" class="app-nav-tab is-last-visible" id="tabWhatsAppMonitorBtn" onclick="switchMainView('whatsapp')" title="WhatsApp Monitor — Live report dispatch status &amp; logs">
+          <span class="icon">
+            <span class="subicon subicon-whatsapp" id="navWhatsAppCount">Live</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </span>
+          <span class="nav-label">WhatsApp Monitor</span>
         </button>
-        <button class="app-nav-tab" id="tabAdminPanelBtn" onclick="switchMainView('admin')" style="display: none;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Admin Control</span>
-          <span class="nav-badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);">Full Control</span>
+        <button type="button" class="app-nav-tab" id="tabAdminPanelBtn" onclick="switchMainView('admin')" style="display: none;" title="Full Control — PACS, storage, WhatsApp, user &amp; report administration">
+          <span class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span class="nav-label">Admin Control</span>
         </button>
-      </div>
-      <div class="app-nav-info">
-        <span class="pulse-indicator"></span>
-        <span id="navTelemetryText" style="font-size: 12px; color: var(--text-dim); font-weight: 500;">Hospital PACS Core Online &bull; Live Telemetry</span>
       </div>
     </nav>
 
@@ -4540,9 +5472,9 @@
         <!-- Inline Custom Date Range Pickers -->
         <div id="wmTopCustomDateRow" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
           <span style="font-size: 11.5px; font-weight: 600; color: var(--text-dim);">From:</span>
-          <input type="date" id="wmTopStartDateInput" style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px;">
+          <input type="date" id="wmTopStartDateInput" style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px;">
           <span style="font-size: 11.5px; font-weight: 600; color: var(--text-dim);">To:</span>
-          <input type="date" id="wmTopEndDateInput" style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px;">
+          <input type="date" id="wmTopEndDateInput" style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px;">
           <button class="btn btn-primary" onclick="applyWmTopCustomDate()" style="padding: 5px 12px; font-size: 11.5px; font-weight: 600;">Apply Range</button>
         </div>
       </div>
@@ -4708,7 +5640,7 @@
           <!-- Universal Search Input -->
           <div style="position: relative; flex: 1; min-width: 260px; max-width: 440px;">
             <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="wmSearchInput" oninput="handleWmSearchInput(this.value)" placeholder="Search Patient ID, Name, Mobile (+91...), Study UID..." style="width: 100%; box-sizing: border-box; padding: 7px 12px 7px 32px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 12.5px;">
+            <input type="text" id="wmSearchInput" oninput="handleWmSearchInput(this.value)" placeholder="Search Patient ID, Name, Mobile (+91...), Study UID..." style="width: 100%; box-sizing: border-box; padding: 7px 12px 7px 32px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 12.5px;">
           </div>
 
           <!-- Bulk Selection by Range Input (only for test-wise view) -->
@@ -4716,7 +5648,7 @@
             <span style="font-size: 11.5px; font-weight: 600; color: var(--text-dim); display: flex; align-items: center; gap: 4px;">
               <span>☑️</span> <span>Select Rows:</span>
             </span>
-            <input type="text" id="wmRangeInput" placeholder="e.g. 1-10, 15, 20-30" style="width: 160px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px; font-family: 'JetBrains Mono', monospace;" onkeydown="if(event.key==='Enter') applyWmRangeSelection()">
+            <input type="text" id="wmRangeInput" placeholder="e.g. 1-10, 15, 20-30" style="width: 160px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px; font-family: 'JetBrains Mono', monospace;" onkeydown="if(event.key==='Enter') applyWmRangeSelection()">
             <button class="btn btn-secondary" onclick="applyWmRangeSelection()" style="padding: 4px 10px; font-size: 11.5px;" title="Select specified rows">Apply</button>
             <button class="btn btn-secondary" onclick="clearWmSelection()" style="padding: 4px 8px; font-size: 11.5px; color: var(--text-muted);" title="Reset row selection">Reset</button>
           </div>
@@ -6275,20 +7207,20 @@
             <div class="meta-item">
               <div class="meta-title">Fixed Safe Test WhatsApp Mobile Number</div>
               <div style="margin-top: 6px;">
-                <input type="text" id="adminFixedTestPhone" placeholder="e.g. 9498094815" style="width: 100%; box-sizing: border-box; padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 13px;">
+                <input type="text" id="adminFixedTestPhone" placeholder="e.g. 9498094815" style="width: 100%; box-sizing: border-box; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 13px;">
               </div>
               <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Destination phone number receiving all test alerts in sandbox.</div>
             </div>
             <div class="meta-item">
               <div class="meta-title">Default Test Patient ID (Real Final PDF)</div>
               <div style="margin-top: 6px;">
-                <input type="text" id="adminTestPatientId" placeholder="e.g. 5038408" style="width: 100%; box-sizing: border-box; padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 13px;">
+                <input type="text" id="adminTestPatientId" placeholder="e.g. 5038408" style="width: 100%; box-sizing: border-box; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 13px;">
               </div>
               <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Patient whose finalized PDF report will be verified and dispatched.</div>
             </div>
           </div>
 
-          <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
+          <div style="background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
             <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
               <div>
                 <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main);">Auto-Send Finalized Reports to WhatsApp</div>
@@ -6298,7 +7230,7 @@
             </label>
           </div>
 
-          <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
+          <div style="background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
             <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
               <div>
                 <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
@@ -6313,7 +7245,7 @@
 
         <!-- TAB 2: Auto-Retry Engine -->
         <div id="wmSetTabRetry" style="display: none;">
-          <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px;">
+          <div style="background: var(--bg-card-hover); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
               <div style="font-size: 13px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px;">
                 <span>🔄 Background Auto-Retry Engine:</span>
@@ -6326,7 +7258,7 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px;">
               <div>
                 <span style="color: var(--text-dim); font-size: 11px;">Retry Scan Interval:</span>
-                <select id="adminAutoRetryInterval" style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; padding: 6px 8px; color: var(--text-main); font-size: 12px;">
+                <select id="adminAutoRetryInterval" style="width: 100%; margin-top: 4px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 6px 8px; color: var(--text-main); font-size: 12px;">
                   <option value="5">Every 5 Minutes</option>
                   <option value="10">Every 10 Minutes</option>
                   <option value="15" selected>Every 15 Minutes</option>
@@ -6336,7 +7268,7 @@
               </div>
               <div>
                 <span style="color: var(--text-dim); font-size: 11px;">Max Retries per Failed Report:</span>
-                <select id="adminMaxAutoRetries" style="width: 100%; margin-top: 4px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; padding: 6px 8px; color: var(--text-main); font-size: 12px;">
+                <select id="adminMaxAutoRetries" style="width: 100%; margin-top: 4px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 6px 8px; color: var(--text-main); font-size: 12px;">
                   <option value="1">1 Attempt</option>
                   <option value="2">2 Attempts</option>
                   <option value="3" selected>3 Attempts (Standard)</option>
@@ -6366,24 +7298,24 @@
           <div style="display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px;">
             <div>
               <div class="meta-title">WATI API Endpoint URL</div>
-              <input type="text" id="adminWatiEndpoint" placeholder="https://live-mt-server.wati.io/10190409" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+              <input type="text" id="adminWatiEndpoint" placeholder="https://live-mt-server.wati.io/10190409" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px;">
             </div>
 
             <div>
               <div class="meta-title">WATI Bearer Access Token</div>
-              <input type="password" id="adminWatiToken" placeholder="eyJhbGciOi..." style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+              <input type="password" id="adminWatiToken" placeholder="eyJhbGciOi..." style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px;">
             </div>
 
             <!-- Dynamic Template Selector -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div class="meta-title">Active Meta Message Template</div>
-                <button type="button" onclick="loadWatiTemplates(true)" style="background: none; border: none; color: #38bdf8; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                <button type="button" onclick="loadWatiTemplates(true)" style="background: none; border: none; color: var(--accent-cyan); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                   <span>🔄 Refresh from WATI</span>
                 </button>
               </div>
               <div style="display: flex; gap: 8px; margin-top: 4px;">
-                <select id="adminWatiTemplateSelect" style="flex: 1; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; padding: 7px 10px; color: #34d399; font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 12.5px;">
+                <select id="adminWatiTemplateSelect" style="flex: 1; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 7px 10px; color: var(--accent-emerald); font-weight: 700; font-family: 'JetBrains Mono', monospace; font-size: 12.5px;">
                   <option value="pacs_reports_new">pacs_reports_new (Approved Utility - MAPIMS)</option>
                 </select>
               </div>
@@ -6393,7 +7325,7 @@
             <!-- PDF Public Gateway URL -->
             <div>
               <div class="meta-title">Public PDF Gateway Streaming URL</div>
-              <input type="text" id="adminPublicGatewayInput" placeholder="http://194.238.22.210:2020" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px;">
+              <input type="text" id="adminPublicGatewayInput" placeholder="http://194.238.22.210:2020" style="width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px;">
               <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Base URL accessible by Meta servers to fetch and stream diagnostic report PDFs.</div>
             </div>
           </div>
@@ -6402,21 +7334,21 @@
         <!-- TAB 4: Receipts & Test Dispatch -->
         <div id="wmSetTabTest" style="display: none;">
           <!-- Sync Receipts Card -->
-          <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-size: 12.5px; font-weight: 700; color: #34d399;">Sync Live WATI Receipts</div>
+              <div style="font-size: 12.5px; font-weight: 700; color: var(--accent-emerald);">Sync Live WATI Receipts</div>
               <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Pulls carrier delivery (✓✓) and patient read confirmation (👁️) from WATI API.</div>
             </div>
-            <button class="btn btn-secondary" onclick="syncWhatsAppWithWati(this)" style="color: #34d399; border-color: rgba(16, 185, 129, 0.4); padding: 6px 14px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+            <button class="btn btn-secondary" onclick="syncWhatsAppWithWati(this)" style="color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.4); padding: 6px 14px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
               <span>⚡ Sync Receipts Now</span>
             </button>
           </div>
 
           <!-- Strict Guard Box -->
-          <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px;">
-            <div style="font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <div style="background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px;">
+            <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <span>🛡️ Strict Final PDF Policy Guard:</span>
-              <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">ENFORCED</span>
+              <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3);">ENFORCED</span>
             </div>
             <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.5;">
               Reports starting with <code>Final_*.pdf</code> are verified from PACS storage. Word drafts (<code>.doc</code>) and unfinalized studies are rejected.
@@ -6425,13 +7357,13 @@
 
           <!-- Send Test Final PDF Box -->
           <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-sm); padding: 14px;">
-            <div style="font-size: 12.5px; font-weight: 700; color: #34d399; margin-bottom: 6px;">Dispatch Real Patient Final PDF Report</div>
+            <div style="font-size: 12.5px; font-weight: 700; color: var(--accent-emerald); margin-bottom: 6px;">Dispatch Real Patient Final PDF Report</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-              <input type="text" id="adminTestSendPatientId" placeholder="Patient ID (e.g. 5038408)" style="padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 12px;">
-              <input type="text" id="adminTestSendPhone" placeholder="Mobile Number (+91...)" style="padding: 7px 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 12px;">
+              <input type="text" id="adminTestSendPatientId" placeholder="Patient ID (e.g. 5038408)" style="padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 12px;">
+              <input type="text" id="adminTestSendPhone" placeholder="Mobile Number (+91...)" style="padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); font-size: 12px;">
             </div>
             <div style="text-align: right;">
-              <button class="btn btn-secondary" id="btnAdminTestSend" style="color: #34d399; border-color: rgba(16, 185, 129, 0.4); padding: 7px 16px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;" onclick="sendAdminWhatsAppTest()">
+              <button class="btn btn-secondary" id="btnAdminTestSend" style="color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.4); padding: 7px 16px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;" onclick="sendAdminWhatsAppTest()">
                 <span>🚀 Send Test Final PDF</span>
               </button>
             </div>
@@ -6449,8 +7381,6 @@
           </button>
         </div>
       </div>
-    </div>
-  </div>
     </div>
   </div>
 
@@ -6883,8 +7813,10 @@
       // Admin Panel Access: Super Admin or accounts with canManageUsers
       const canAdmin = currentUser && (currentUser.role === 'super_admin' || currentUser.role === 'admin' || (currentPermissions && currentPermissions.canManageUsers));
       const tabAdmin = document.getElementById('tabAdminPanelBtn');
+      const tabWhatsApp = document.getElementById('tabWhatsAppMonitorBtn');
       const quickGear = document.getElementById('quickAdminGearBtn');
       if (tabAdmin) tabAdmin.style.display = canAdmin ? 'inline-flex' : 'none';
+      if (tabWhatsApp) tabWhatsApp.classList.toggle('is-last-visible', !canAdmin);
       if (quickGear) quickGear.style.display = canAdmin ? 'inline-flex' : 'none';
 
       if (allStudies && allStudies.length > 0) {
@@ -7043,6 +7975,8 @@
 
       if (typeof currentMainView !== 'undefined' && currentMainView === 'analytics' && typeof renderAnalytics === 'function') {
         renderAnalytics();
+      } else if (typeof currentMainView !== 'undefined' && currentMainView === 'whatsapp' && typeof isWmAnalyticsVisible !== 'undefined' && isWmAnalyticsVisible && currentWmLogsData?.analytics && typeof renderWhatsAppVisualCharts === 'function') {
+        renderWhatsAppVisualCharts(currentWmLogsData.analytics, currentWmLogsData.stats);
       }
     }
 
@@ -7206,19 +8140,30 @@
       const templateEl = document.getElementById('adminWatiTemplate');
 
       if (btnTest) {
-        btnTest.style.background = isTest ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.6)';
-        btnTest.style.color = isTest ? '#fbbf24' : 'var(--text-dim)';
+        btnTest.style.background = isTest ? 'rgba(245, 158, 11, 0.25)' : 'var(--bg-input)';
+        btnTest.style.color = isTest ? '#d97706' : 'var(--text-dim)';
         btnTest.style.borderColor = isTest ? '#f59e0b' : 'var(--border-color)';
       }
       if (btnLive) {
-        btnLive.style.background = !isTest ? 'rgba(16, 185, 129, 0.25)' : 'rgba(15, 23, 42, 0.6)';
-        btnLive.style.color = !isTest ? '#34d399' : 'var(--text-dim)';
+        btnLive.style.background = !isTest ? 'rgba(16, 185, 129, 0.25)' : 'var(--bg-input)';
+        btnLive.style.color = !isTest ? '#059669' : 'var(--text-dim)';
         btnLive.style.borderColor = !isTest ? '#10b981' : 'var(--border-color)';
       }
 
       if (phoneInput && !phoneInput.matches(':focus')) phoneInput.value = phone;
       if (patientIdInput && !patientIdInput.matches(':focus')) patientIdInput.value = patientId;
       if (templateEl) templateEl.textContent = currentWhatsAppConfig.templateName || 'pacs_reports_new';
+      const tplSel = document.getElementById('adminWatiTemplateSelect');
+      if (tplSel && currentWhatsAppConfig.templateName) {
+        const tplName = currentWhatsAppConfig.templateName;
+        if (!Array.from(tplSel.options).some(o => o.value === tplName)) {
+          const opt = document.createElement('option');
+          opt.value = tplName;
+          opt.textContent = tplName;
+          tplSel.appendChild(opt);
+        }
+        tplSel.value = tplName;
+      }
       const gatewayUrlEl = document.getElementById('adminPublicGatewayUrl');
       if (gatewayUrlEl) {
         gatewayUrlEl.textContent = currentWhatsAppConfig.publicUrl || 'Auto-Connected (Live Patient PDF Streaming)';
@@ -7364,7 +8309,7 @@
         testPatientId: patientId,
         autoSendFinalized: autoSend,
         excludeXrayWhatsApp: excludeXray,
-        autoSendLookbackDays: parseInt(document.getElementById('adminAutoSendLookbackDays')?.value, 10) || 7,
+        autoSendLookbackDays: parseInt(document.getElementById('adminAutoSendLookbackDays')?.value, 10) || currentWhatsAppConfig.autoSendLookbackDays || 7,
         autoRetryEnabled: autoRetry,
         autoRetryIntervalMinutes: retryInterval,
         maxAutoRetries: maxRetries,
@@ -7584,6 +8529,11 @@
       if (!wmStartDate || !wmEndDate) {
         return alert('Please select both From Date and To Date for the custom range.');
       }
+      if (wmStartDate > wmEndDate) {
+        [wmStartDate, wmEndDate] = [wmEndDate, wmStartDate];
+        if (startIn) startIn.value = wmStartDate;
+        if (endIn) endIn.value = wmEndDate;
+      }
       currentWmPage = 1;
       loadWhatsAppLogs(true);
     }
@@ -7623,7 +8573,16 @@
       }
     }
 
+    let wmLogsAbortController = null;
+    let wmLogsReqSeq = 0;
+
     async function loadWhatsAppLogs(showSpinner = false) {
+      const reqId = ++wmLogsReqSeq;
+      if (wmLogsAbortController) {
+        try { wmLogsAbortController.abort(); } catch (_) {}
+      }
+      wmLogsAbortController = new AbortController();
+
       const tbody = document.getElementById('wmTableBody');
       if (showSpinner && tbody) {
         tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);"><span class="spinner" style="display:inline-block;width:16px;height:16px;border-width:2px;margin-right:8px;"></span> Loading WhatsApp delivery logs & visual analytics...</td></tr>`;
@@ -7644,8 +8603,9 @@
           if (wmEndDate) params.set('endDate', wmEndDate);
         }
 
-        const res = await fetch(`/api/whatsapp/logs?${params.toString()}`);
+        const res = await fetch(`/api/whatsapp/logs?${params.toString()}`, { signal: wmLogsAbortController.signal });
         const data = await res.json();
+        if (reqId !== wmLogsReqSeq) return;
 
         if (data.success) {
           currentWmLogsData = data;
@@ -7666,12 +8626,14 @@
           }
         } else {
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#ef4444;">Failed to load logs: ${data.error || 'Server error'}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#ef4444;">Failed to load logs: ${escapeHtml(data.error || 'Server error')}</td></tr>`;
           }
         }
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (reqId !== wmLogsReqSeq) return;
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#ef4444;">Network error: ${err.message}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:30px; color:#ef4444;">Network error: ${escapeHtml(err.message)}</td></tr>`;
         }
       }
     }
@@ -7784,7 +8746,9 @@
     function renderWhatsAppVisualCharts(analytics, stats) {
       if (typeof Chart === 'undefined') return;
 
-      const isDark = document.body.getAttribute('data-theme') !== 'light';
+      const activeTheme = document.documentElement.getAttribute('data-theme') ||
+                          (document.body && document.body.getAttribute('data-theme')) || 'light';
+      const isDark = activeTheme === 'dark';
       const textColor = isDark ? '#94a3b8' : '#64748b';
       const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)';
 
@@ -7838,11 +8802,11 @@
         wmTimelineChartInstance = new Chart(timelineCtx, {
           type: 'line',
           data: {
-            labels: labels.length ? labels : ['Today'],
+            labels: labels,
             datasets: [
               {
                 label: 'Read',
-                data: readData.length ? readData : [stats.read || 0],
+                data: readData,
                 borderColor: '#10b981',
                 backgroundColor: 'rgba(16, 185, 129, 0.15)',
                 fill: true,
@@ -7853,7 +8817,7 @@
               },
               {
                 label: 'Delivered',
-                data: delData.length ? delData : [stats.delivered || 0],
+                data: delData,
                 borderColor: '#06b6d4',
                 backgroundColor: 'rgba(6, 182, 212, 0.1)',
                 fill: true,
@@ -7863,8 +8827,19 @@
                 pointHoverRadius: 6
               },
               {
+                label: 'Sent (Pending)',
+                data: sentData,
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                fill: false,
+                tension: 0.35,
+                borderWidth: 1.5,
+                pointRadius: 3,
+                pointHoverRadius: 5
+              },
+              {
                 label: 'Failed',
-                data: failData.length ? failData : [stats.failed || 0],
+                data: failData,
                 borderColor: '#ef4444',
                 backgroundColor: 'rgba(239, 68, 68, 0.1)',
                 fill: false,
@@ -7901,17 +8876,17 @@
         wmModalityChartInstance = new Chart(modCtx, {
           type: 'bar',
           data: {
-            labels: labels.length ? labels : ['CT', 'MR', 'CR'],
+            labels: labels,
             datasets: [
               {
                 label: 'Successful Delivery',
-                data: deliveredCounts.length ? deliveredCounts : [3, 2, 2],
+                data: deliveredCounts,
                 backgroundColor: 'rgba(16, 185, 129, 0.75)',
                 borderRadius: 4
               },
               {
                 label: 'Failed Dispatches',
-                data: failedCounts.length ? failedCounts : [0, 0, 1],
+                data: failedCounts,
                 backgroundColor: 'rgba(239, 68, 68, 0.75)',
                 borderRadius: 4
               }
@@ -8036,7 +9011,7 @@
           `;
         } else if (st === 'FAILED') {
           pipelineHtml = `
-            <div class="pipeline-stepper" title="${item.lastError || item.statusDetails || 'Transmission rejected'}">
+            <div class="pipeline-stepper" title="${escapeHtml(item.lastError || item.statusDetails || 'Transmission rejected')}">
               <span class="pipe-step step-failed active">⚠️ FAILED (${item.retryCount || 0}x retried)</span>
             </div>
           `;
@@ -8066,12 +9041,17 @@
         const safeStudy = (item.studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
         const cleanPid = String(item.patientId || '').replace(/[^a-zA-Z0-9._-]/g, '');
         const pdfFileName = cleanPid ? `${cleanPid}.pdf` : `Final_${safeStudy}.pdf`;
+        const jsItemId = escapeJsArg(itemId);
+        const jsStudyUid = escapeJsArg(item.studyUid || '');
+        const jsPatientName = escapeJsArg(item.patientName || '');
+        const jsPatientId = escapeJsArg(item.patientId || '');
+        const jsPhone = escapeJsArg(item.phone || '');
 
         html += `
-          <tr id="wmRow_${itemId}" style="border-bottom: 1px solid var(--border-color); transition: background 0.15s ease; ${isChecked ? 'background: rgba(56, 189, 248, 0.08);' : ''}" onmouseenter="if(!${isChecked}) this.style.background='rgba(255,255,255,0.03)'" onmouseleave="if(!${isChecked}) this.style.background='transparent'">
+          <tr id="wmRow_${escapeHtml(itemId)}" style="border-bottom: 1px solid var(--border-color); transition: background 0.15s ease; ${isChecked ? 'background: rgba(56, 189, 248, 0.08);' : ''}" onmouseenter="if(!${isChecked}) this.style.background='var(--bg-hover)'" onmouseleave="if(!${isChecked}) this.style.background='transparent'">
             <!-- Checkbox -->
             <td style="padding: 12px 8px; text-align: center;">
-              <input type="checkbox" class="wm-row-checkbox" data-id="${itemId}" data-index="${rowNumber}" ${isChecked ? 'checked' : ''} onchange="toggleWmRowSelect('${itemId}', this.checked)" style="cursor: pointer;">
+              <input type="checkbox" class="wm-row-checkbox" data-id="${escapeHtml(itemId)}" data-index="${rowNumber}" ${isChecked ? 'checked' : ''} onchange="toggleWmRowSelect('${jsItemId}', this.checked)" style="cursor: pointer;">
             </td>
 
             <!-- Row Number -->
@@ -8086,35 +9066,35 @@
 
             <!-- Patient Details -->
             <td style="padding: 12px 14px;">
-              <div style="font-weight: 700; color: var(--text-main); font-size: 13px;">${item.patientName || 'Patient'}</div>
+              <div style="font-weight: 700; color: var(--text-main); font-size: 13px;">${escapeHtml(item.patientName || 'Patient')}</div>
               <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 3px; color: var(--accent-cyan); border: 1px solid var(--border-color);">ID: ${item.patientId || '-'}</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--bg-card-hover); padding: 1px 5px; border-radius: 3px; color: var(--accent-cyan); border: 1px solid var(--border-color);">ID: ${escapeHtml(item.patientId || '-')}</span>
               </div>
             </td>
 
             <!-- Study & Modality -->
             <td style="padding: 12px 14px;">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 3px; background: ${modBg}; color: ${modColor}; border: 1px solid ${modColor}33;">${modality}</span>
-                <span style="font-weight: 600; color: var(--text-main); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.studyName || 'Diagnostic Exam'}</span>
+                <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 3px; background: ${modBg}; color: ${modColor}; border: 1px solid ${modColor}33;">${escapeHtml(modality)}</span>
+                <span style="font-weight: 600; color: var(--text-main); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.studyName || 'Diagnostic Exam')}</span>
               </div>
-              <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Date: ${item.studyDate || '-'}</div>
+              <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Date: ${escapeHtml(item.studyDate || '-')}</div>
             </td>
 
             <!-- Recipient & Routing -->
             <td style="padding: 12px 14px;">
               <div style="display: flex; align-items: center; gap: 5px;">
-                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--text-main); font-size: 12px;">+91 ${item.phone || '-'}</span>
-                <button onclick="navigator.clipboard.writeText('${item.phone}'); alert('Copied: ${item.phone}');" style="background: none; border: none; cursor: pointer; color: var(--text-dim); padding: 1px;" title="Copy Phone Number">📋</button>
+                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--text-main); font-size: 12px;">+91 ${escapeHtml(item.phone || '-')}</span>
+                <button onclick="navigator.clipboard.writeText('${jsPhone}'); alert('Copied: ${jsPhone}');" style="background: none; border: none; cursor: pointer; color: var(--text-dim); padding: 1px;" title="Copy Phone Number">📋</button>
               </div>
               <div style="margin-top: 3px;">${routeBadge}</div>
             </td>
 
             <!-- Diagnostic PDF File -->
             <td style="padding: 12px 14px;">
-              <button onclick="previewPdfFromStudy('${item.studyUid}', '${(item.patientName || '').replace(/'/g, "\\'")}', '${item.patientId || ''}')" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: #38bdf8; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;" title="Preview Diagnostic Final PDF">
+              <button onclick="previewPdfFromStudy('${jsStudyUid}', '${jsPatientName}', '${jsPatientId}')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--accent-cyan); padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;" title="Preview Diagnostic Final PDF">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <span style="font-family: 'JetBrains Mono', monospace;">${pdfFileName}</span>
+                <span style="font-family: 'JetBrains Mono', monospace;">${escapeHtml(pdfFileName)}</span>
               </button>
             </td>
 
@@ -8129,13 +9109,13 @@
             <!-- Actions -->
             <td style="padding: 12px 14px; text-align: right; white-space: nowrap;">
               <div style="display: inline-flex; align-items: center; gap: 6px;">
-                <button class="btn btn-secondary" onclick="previewPdfFromStudy('${item.studyUid}', '${(item.patientName || '').replace(/'/g, "\\'")}', '${item.patientId || ''}')" style="padding: 3px 8px; font-size: 11px;" title="View Report PDF">
+                <button class="btn btn-secondary" onclick="previewPdfFromStudy('${jsStudyUid}', '${jsPatientName}', '${jsPatientId}')" style="padding: 3px 8px; font-size: 11px;" title="View Report PDF">
                   👁️ View
                 </button>
-                <button class="btn btn-secondary" onclick="retryWhatsAppDispatch('${item._id}')" style="padding: 3px 8px; font-size: 11px; color: ${st === 'FAILED' ? '#f87171' : '#34d399'}; border-color: ${st === 'FAILED' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.35)'};" title="Re-dispatch PDF report to recipient">
+                <button class="btn btn-secondary" onclick="retryWhatsAppDispatch('${jsItemId}')" style="padding: 3px 8px; font-size: 11px; color: ${st === 'FAILED' ? '#f87171' : '#34d399'}; border-color: ${st === 'FAILED' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.35)'};" title="Re-dispatch PDF report to recipient">
                   🔄 Retry
                 </button>
-                <button class="btn btn-secondary" onclick="openWhatsAppAuditModal('${item._id}')" style="padding: 3px 8px; font-size: 11px;" title="View Complete Audit Log">
+                <button class="btn btn-secondary" onclick="openWhatsAppAuditModal('${jsItemId}')" style="padding: 3px 8px; font-size: 11px;" title="View Complete Audit Log">
                   ℹ️ Details
                 </button>
               </div>
@@ -8205,19 +9185,22 @@
 
         const lastDate = p.lastDispatchedAt ? new Date(p.lastDispatchedAt).toLocaleString([], { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
 
+        const pJsId = escapeJsArg(p.patientId || '');
+        const pJsPhone = escapeJsArg(p.phone || '');
+
         html += `
-          <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s ease;" onmouseenter="this.style.background='rgba(255,255,255,0.03)'" onmouseleave="this.style.background='transparent'">
-            <td style="padding: 12px 8px; text-align: center; font-family: 'JetBrains Mono'; font-size: 11px; color: var(--text-dim);">${rowNum}</td>
+          <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.15s ease;" onmouseenter="this.style.background='var(--bg-hover)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding: 12px 8px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim);">${rowNum}</td>
             <td style="padding: 12px 14px;">
-              <div style="font-weight: 700; color: var(--text-main); font-size: 13px;">${p.patientName || 'Patient'}</div>
+              <div style="font-weight: 700; color: var(--text-main); font-size: 13px;">${escapeHtml(p.patientName || 'Patient')}</div>
               <div style="margin-top: 2px;">
-                <span style="font-family: 'JetBrains Mono'; font-size: 11px; background: rgba(0,0,0,0.3); padding: 1px 6px; border-radius: 3px; color: var(--accent-cyan); border: 1px solid var(--border-color);">ID: ${p.patientId || '-'}</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--bg-card-hover); padding: 1px 6px; border-radius: 3px; color: var(--accent-cyan); border: 1px solid var(--border-color);">ID: ${escapeHtml(p.patientId || '-')}</span>
               </div>
             </td>
             <td style="padding: 12px 14px;">
               <div style="display: flex; align-items: center; gap: 5px;">
-                <span style="font-family: 'JetBrains Mono'; font-weight: 600; font-size: 12px; color: var(--text-main);">+91 ${p.phone || '-'}</span>
-                <button onclick="navigator.clipboard.writeText('${p.phone}'); alert('Copied: ${p.phone}');" style="background: none; border: none; cursor: pointer; color: var(--text-dim); padding: 1px;" title="Copy Phone Number">📋</button>
+                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 12px; color: var(--text-main);">+91 ${escapeHtml(p.phone || '-')}</span>
+                <button onclick="navigator.clipboard.writeText('${pJsPhone}'); alert('Copied: ${pJsPhone}');" style="background: none; border: none; cursor: pointer; color: var(--text-dim); padding: 1px;" title="Copy Phone Number">📋</button>
               </div>
             </td>
             <td style="padding: 12px 14px;">
@@ -8230,10 +9213,10 @@
             <td style="padding: 12px 14px; font-size: 11.5px; color: var(--text-dim); white-space: nowrap;">${lastDate}</td>
             <td style="padding: 12px 14px; text-align: right; white-space: nowrap;">
               <div style="display: inline-flex; align-items: center; gap: 6px;">
-                <button class="btn btn-secondary" onclick="openPatientGroupDetail('${p.patientId}')" style="padding: 4px 10px; font-size: 11px; color: #38bdf8; border-color: rgba(56, 189, 248, 0.35);" title="Open all tests for this patient">
+                <button class="btn btn-secondary" onclick="openPatientGroupDetail('${pJsId}')" style="padding: 4px 10px; font-size: 11px; color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.35);" title="Open all tests for this patient">
                   🗂️ View Tests (${p.testsCount})
                 </button>
-                <button class="btn btn-secondary" onclick="retryPatientDispatches('${p.patientId}')" style="padding: 4px 8px; font-size: 11px; color: #34d399; border-color: rgba(16, 185, 129, 0.35);" title="Re-dispatch all tests for this patient">
+                <button class="btn btn-secondary" onclick="retryPatientDispatches('${pJsId}')" style="padding: 4px 8px; font-size: 11px; color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.35);" title="Re-dispatch all tests for this patient">
                   🔄 Retry All
                 </button>
               </div>
@@ -8354,27 +9337,31 @@
           const cleanPid = String(p.patientId || '').replace(/[^a-zA-Z0-9._-]/g, '');
           const pdfName = cleanPid ? `${cleanPid}.pdf` : `Final_${safeStudy}.pdf`;
           const tSentTime = t.dispatchedAt ? new Date(t.dispatchedAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+          const tLogId = escapeJsArg(t._id || t.messageId || '');
+          const tStudyUid = escapeJsArg(t.studyUid || '');
+          const tPatName = escapeJsArg(p.patientName || '');
+          const tPatId = escapeJsArg(p.patientId || '');
 
           testRows += `
             <tr>
               <td style="padding: 10px 14px;">
-                <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 3px; background: ${tModBg}; color: ${tModCol};">${tMod}</span>
+                <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 3px; background: ${tModBg}; color: ${tModCol};">${escapeHtml(tMod)}</span>
               </td>
-              <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">${t.studyName}</td>
-              <td style="padding: 10px 14px; font-size: 11px; color: var(--text-dim);">${t.studyDate || '-'}</td>
+              <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">${escapeHtml(t.studyName)}</td>
+              <td style="padding: 10px 14px; font-size: 11px; color: var(--text-dim);">${escapeHtml(t.studyDate || '-')}</td>
               <td style="padding: 10px 14px;">${tPipe}</td>
               <td style="padding: 10px 14px;">
-                <button onclick="previewPdfFromStudy('${t.studyUid}', '${(p.patientName || '').replace(/'/g, "\\'")}', '${p.patientId || ''}')" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); color: #38bdf8; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-flex; align-items: gap: 4px; cursor: pointer;">
+                <button onclick="previewPdfFromStudy('${tStudyUid}', '${tPatName}', '${tPatId}')" style="background: var(--bg-input); border: 1px solid var(--border-color); color: var(--accent-cyan); padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                  <span style="font-family: 'JetBrains Mono';">${pdfName}</span>
+                  <span style="font-family: 'JetBrains Mono', monospace;">${escapeHtml(pdfName)}</span>
                 </button>
               </td>
               <td style="padding: 10px 14px; font-size: 11px; color: var(--text-dim); white-space: nowrap;">${tSentTime}</td>
               <td style="padding: 10px 14px; text-align: right; white-space: nowrap;">
                 <div style="display: inline-flex; align-items: center; gap: 5px;">
-                  <button class="btn btn-secondary" onclick="previewPdfFromStudy('${t.studyUid}', '${(p.patientName || '').replace(/'/g, "\\'")}', '${p.patientId || ''}')" style="padding: 3px 7px; font-size: 10.5px;">👁️ View</button>
-                  <button class="btn btn-secondary" onclick="retryWhatsAppDispatch('${t._id}')" style="padding: 3px 7px; font-size: 10.5px; color: #34d399; border-color: rgba(16, 185, 129, 0.35);">🔄 Retry</button>
-                  <button class="btn btn-secondary" onclick="openWhatsAppAuditModal('${t._id}')" style="padding: 3px 7px; font-size: 10.5px;">ℹ️ Details</button>
+                  <button class="btn btn-secondary" onclick="previewPdfFromStudy('${tStudyUid}', '${tPatName}', '${tPatId}')" style="padding: 3px 7px; font-size: 10.5px;">👁️ View</button>
+                  <button class="btn btn-secondary" onclick="retryWhatsAppDispatch('${tLogId}')" style="padding: 3px 7px; font-size: 10.5px; color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.35);">🔄 Retry</button>
+                  <button class="btn btn-secondary" onclick="openWhatsAppAuditModal('${tLogId}')" style="padding: 3px 7px; font-size: 10.5px;">ℹ️ Details</button>
                 </div>
               </td>
             </tr>
@@ -8382,18 +9369,18 @@
         }
 
         html += `
-          <div class="wm-patient-group-card" id="wmGroupCard_${pid}">
+          <div class="wm-patient-group-card" id="wmGroupCard_${escapeHtml(pid)}">
             <!-- Patient Header Summary Bar -->
-            <div class="wm-patient-header" onclick="togglePatientGroupExpand('${pid}')">
+            <div class="wm-patient-header" onclick="togglePatientGroupExpand('${escapeJsArg(pid)}')">
               <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); display: flex; align-items: center; justify-content: center; font-size: 16px; color: #ffffff;">
                   👤
                 </div>
                 <div>
                   <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--text-main);">${p.patientName || 'Patient'}</h4>
-                    <span style="font-family: 'JetBrains Mono'; font-size: 11px; background: rgba(0,0,0,0.3); padding: 1px 6px; border-radius: 3px; color: var(--accent-cyan); border: 1px solid var(--border-color);">UHID: ${p.patientId || '-'}</span>
-                    <span style="font-family: 'JetBrains Mono'; font-size: 11.5px; color: var(--text-dim);">📞 +91 ${p.phone || '-'}</span>
+                    <h4 style="margin: 0; font-size: 14px; font-weight: 700; color: var(--text-main);">${escapeHtml(p.patientName || 'Patient')}</h4>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--bg-card-hover); padding: 1px 6px; border-radius: 3px; color: var(--accent-cyan); border: 1px solid var(--border-color);">UHID: ${escapeHtml(p.patientId || '-')}</span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-dim);">📞 +91 ${escapeHtml(p.phone || '-')}</span>
                   </div>
                   <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
                     <span>Total ${p.testsCount} ${p.testsCount === 1 ? 'Diagnostic Test' : 'Diagnostic Tests'}</span> &bull; <span>Last Activity: ${p.lastDispatchedAt ? new Date(p.lastDispatchedAt).toLocaleString() : '-'}</span>
@@ -8671,10 +9658,15 @@
       if (modeSel) modeSel.value = 'ALL';
       const modSel = document.getElementById('wmModalityFilterSelect');
       if (modSel) modSel.value = 'ALL';
-      const dateSel = document.getElementById('wmDateFilterSelect');
-      if (dateSel) dateSel.value = 'all';
-      const customRow = document.getElementById('wmCustomDateRow');
-      if (customRow) customRow.style.display = 'none';
+
+      const topCustomRow = document.getElementById('wmTopCustomDateRow');
+      if (topCustomRow) topCustomRow.style.display = 'none';
+      const topStartIn = document.getElementById('wmTopStartDateInput');
+      if (topStartIn) topStartIn.value = '';
+      const topEndIn = document.getElementById('wmTopEndDateInput');
+      if (topEndIn) topEndIn.value = '';
+      document.querySelectorAll('.wm-date-pill').forEach(b => b.classList.remove('active'));
+      document.getElementById('wmPresetAll')?.classList.add('active');
 
       document.querySelectorAll('.wm-filter-pill').forEach(b => {
         if (b.textContent.trim().toUpperCase() === 'ALL') b.classList.add('active');
@@ -9102,8 +10094,17 @@
     }
 
     function openWhatsAppAuditModal(logId) {
-      if (!currentWmLogsData || !currentWmLogsData.logs) return;
-      const log = currentWmLogsData.logs.find(l => String(l._id) === String(logId));
+      if (!currentWmLogsData) return;
+      let log = (currentWmLogsData.logs || []).find(l => String(l._id || l.messageId) === String(logId));
+      if (!log && Array.isArray(currentWmLogsData.patientList)) {
+        for (const p of currentWmLogsData.patientList) {
+          const hit = (p.tests || []).find(t => String(t._id || t.messageId) === String(logId));
+          if (hit) {
+            log = { ...hit, patientName: hit.patientName || p.patientName, patientId: hit.patientId || p.patientId, phone: hit.phone || p.phone };
+            break;
+          }
+        }
+      }
       if (!log) return;
 
       const body = document.getElementById('wmAuditModalBody');
@@ -9117,9 +10118,9 @@
       body.innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 14px;">
           <!-- Summary Header -->
-          <div style="background: rgba(15, 23, 42, 0.6); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px;">
-            <div><span style="color:var(--text-dim);">Patient:</span> <strong>${log.patientName} (ID: ${log.patientId})</strong></div>
-            <div><span style="color:var(--text-dim);">Study:</span> <strong>${log.studyName} (${log.modality || ''})</strong></div>
+          <div style="background: var(--bg-card-hover); padding: 12px 16px; border-radius: 6px; border: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px;">
+            <div><span style="color:var(--text-dim);">Patient:</span> <strong>${escapeHtml(log.patientName)} (ID: ${escapeHtml(log.patientId)})</strong></div>
+            <div><span style="color:var(--text-dim);">Study:</span> <strong>${escapeHtml(log.studyName)} (${escapeHtml(log.modality || '')})</strong></div>
             <div><span style="color:var(--text-dim);">Recipient:</span> <strong style="font-family:'JetBrains Mono';">+91 ${log.phone}</strong></div>
             <div><span style="color:var(--text-dim);">Routing Mode:</span> <strong>${log.testMode ? '🧪 Test Route' : '🚀 Patient Direct'}</strong></div>
             <div><span style="color:var(--text-dim);">Status:</span> <strong>${log.status}</strong></div>
@@ -9368,9 +10369,16 @@
 
     function onCustomDateChange() {
       document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-      const f = document.getElementById('dateFromInput').value;
-      const t = document.getElementById('dateToInput').value;
-      document.getElementById('kpiDateLabel').textContent = `${f} to ${t}`;
+      const fromEl = document.getElementById('dateFromInput');
+      const toEl = document.getElementById('dateToInput');
+      let f = fromEl?.value || '';
+      let t = toEl?.value || '';
+      if (f && t && f > t) {
+        [f, t] = [t, f];
+        if (fromEl) fromEl.value = f;
+        if (toEl) toEl.value = t;
+      }
+      document.getElementById('kpiDateLabel').textContent = (f && t) ? `${f} to ${t}` : (f || t || '');
     }
 
     // Header Manual Refresh with Click Animation
@@ -9382,10 +10390,28 @@
       fetchPacsData(true);
     }
 
+    let pacsFetchAbortController = null;
+    let pacsFetchReqSeq = 0;
+
     // Fetch PACS + AOSTA HIS Studies via Node API
     async function fetchPacsData(isManual = false) {
-      const dateFrom = document.getElementById('dateFromInput').value;
-      const dateTo = document.getElementById('dateToInput').value;
+      const reqId = ++pacsFetchReqSeq;
+      if (pacsFetchAbortController) {
+        try { pacsFetchAbortController.abort(); } catch (_) {}
+      }
+      pacsFetchAbortController = new AbortController();
+
+      const fromEl = document.getElementById('dateFromInput');
+      const toEl = document.getElementById('dateToInput');
+      let dateFrom = fromEl?.value || '';
+      let dateTo = toEl?.value || '';
+      if (dateFrom && dateTo && dateFrom > dateTo) {
+        [dateFrom, dateTo] = [dateTo, dateFrom];
+        if (fromEl) fromEl.value = dateFrom;
+        if (toEl) toEl.value = dateTo;
+        const kpiLbl = document.getElementById('kpiDateLabel');
+        if (kpiLbl) kpiLbl.textContent = `${dateFrom} to ${dateTo}`;
+      }
       const includeHis = document.getElementById('toggleIncludeHis')?.checked !== false;
 
       const url = `/api/studies?from=${encodeURIComponent(dateFrom)}&to=${encodeURIComponent(dateTo)}&includeHis=${includeHis ? '1' : '0'}&limit=5000${isManual ? '&refresh=1' : ''}`;
@@ -9408,32 +10434,46 @@
       }
 
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: pacsFetchAbortController.signal });
         const data = await res.json();
+        if (reqId !== pacsFetchReqSeq) return;
 
-        if (data.success) {
+        if (res.ok && data.success) {
           allStudies = data.data || [];
           window.lastApiStats = data.stats || null;
           window.lastHisSummary = data.hisSummary || null;
-          const navCount = document.getElementById('navWorklistCount');
-          if (navCount) navCount.textContent = allStudies.length.toLocaleString();
           populateAdvSearchRadiologists();
           applyFilters(isManual);
           if (currentMainView === 'analytics') {
             renderAnalytics();
           } else if (currentMainView === 'search') {
-            executeAdvSearch();
+            executeAdvSearch(false);
           }
           const hisNote = data.hisSummary && data.hisSummary.available
             ? ` • HIS Synced (${data.hisSummary.pendingNotInPacs || 0} Pending, ${data.hisSummary.zPatientExcluded || 0} ZPATIENT stripped)`
             : '';
-          document.getElementById('lastUpdatedText').textContent = `Last updated: ${new Date().toLocaleTimeString()}${hisNote}`;
+          const offlineNote = data.degradedWarning ? ` • Offline Cache` : '';
+          document.getElementById('lastUpdatedText').textContent = `Last updated: ${new Date().toLocaleTimeString()}${hisNote}${offlineNote}`;
         } else {
-          showError('Failed to fetch data: ' + (data.error || 'Unknown error'));
+          allStudies = [];
+          currentFiltered = [];
+          updateKPIs([]);
+          const resCount = document.getElementById('resultsCount');
+          if (resCount) resCount.textContent = '0 Studies';
+          showError('Failed to fetch data: ' + (data.error || `HTTP ${res.status}`));
+          if (currentMainView === 'analytics') renderAnalytics();
         }
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        if (reqId !== pacsFetchReqSeq) return;
         console.error('Fetch error:', err);
+        allStudies = [];
+        currentFiltered = [];
+        updateKPIs([]);
+        const resCount = document.getElementById('resultsCount');
+        if (resCount) resCount.textContent = '0 Studies';
         showError('Could not reach Node.js PACS API server. Please check container status.');
+        if (currentMainView === 'analytics') renderAnalytics();
       }
       updateCacheStats();
       updateMongoStats();
@@ -9467,9 +10507,18 @@
       const itemMod = String(item.modality || '').trim().toUpperCase();
       if (mod === 'CT/MR') return ['CT', 'MR', 'MRI'].includes(itemMod);
       if (mod === 'DX/CR') return ['DX', 'CR', 'RG', 'XR'].includes(itemMod);
-      if (mod === 'MR') return itemMod === 'MR' || itemMod === 'MRI';
-      if (mod === 'OT') return !['DX', 'US', 'CT', 'MR', 'MRI', 'CR', 'XA', 'MG', 'SR'].includes(itemMod);
+      if (mod === 'MR' || mod === 'MRI') return itemMod === 'MR' || itemMod === 'MRI';
+      if (mod === 'XA') return itemMod === 'XA' || itemMod === 'XF';
+      if (mod === 'OT') return !['DX', 'US', 'CT', 'MR', 'MRI', 'CR', 'XA', 'XF', 'MG', 'SR'].includes(itemMod);
       return itemMod === mod;
+    }
+
+    function getModalityBadgeClass(mod) {
+      const m = String(mod || 'OTHER').trim().toUpperCase();
+      if (m === 'MRI') return 'mod-MR';
+      if (m === 'XF') return 'mod-XA';
+      if ({ 'US': 1, 'DX': 1, 'CT': 1, 'MR': 1, 'CR': 1, 'XA': 1, 'MG': 1 }[m]) return `mod-${m}`;
+      return 'mod-OTHER';
     }
 
     function getWorkflowBadgeMeta(s) {
@@ -9576,6 +10625,9 @@
         document.getElementById('archiveStatCount').textContent = Number(window.lastApiStats.archiveTotal).toLocaleString();
       }
 
+      const navCount = document.getElementById('navWorklistCount');
+      if (navCount) navCount.textContent = total.toLocaleString();
+
       // Update Modality Chips
       document.getElementById('modCountAll').textContent = total;
       document.getElementById('modCountUS').textContent = mods['US'] || 0;
@@ -9583,12 +10635,14 @@
       document.getElementById('modCountCT').textContent = mods['CT'] || 0;
       document.getElementById('modCountMR').textContent = (mods['MR'] || 0) + (mods['MRI'] || 0);
       document.getElementById('modCountCR').textContent = mods['CR'] || 0;
-      if (document.getElementById('modCountXA')) document.getElementById('modCountXA').textContent = mods['XA'] || 0;
+      if (document.getElementById('modCountXA')) document.getElementById('modCountXA').textContent = (mods['XA'] || 0) + (mods['XF'] || 0);
       if (document.getElementById('modCountMG')) document.getElementById('modCountMG').textContent = mods['MG'] || 0;
     }
 
     function onHideZPatientToggle() {
       applyFilters(true);
+      if (currentMainView === 'analytics') renderAnalytics();
+      else if (currentMainView === 'search') executeAdvSearch(false);
     }
 
     // Filter Logic
@@ -9700,17 +10754,19 @@
       let html = '';
       pageItems.forEach(s => {
         const badgeMeta = getWorkflowBadgeMeta(s);
-        const mod = s.modality || 'OTHER';
-        const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
+        const mod = String(s.modality || 'OTHER').trim().toUpperCase();
+        const modClass = getModalityBadgeClass(mod);
+        const uidAttr = escapeHtml(s.studyUid || '');
+        const jsUid = escapeJsArg(s.studyUid || '');
         const viewerUrl = s.isHisPending ? '#' : getViewerUrl(s.studyUid);
         const hasReport = badgeMeta.stage === 'FINAL' || badgeMeta.stage === 'STUB' || badgeMeta.stage === 'WORKING';
 
         html += `
-          <tr id="row-${s.studyUid}" onclick="openModal('${s.studyUid}')">
+          <tr id="row-${uidAttr}" onclick="openModal('${jsUid}')">
             <td onclick="event.stopPropagation()" style="text-align: center;">
               ${s.isHisPending
                 ? `<span title="Not yet in PACS" style="color: var(--text-dim); font-size: 11px;">&mdash;</span>`
-                : `<button class="btn-expand" id="expand-btn-${s.studyUid}" onclick="toggleSeries(event, '${s.studyUid}')" title="Preview Series Thumbnails">+</button>`
+                : `<button class="btn-expand" id="expand-btn-${uidAttr}" onclick="toggleSeries(event, '${jsUid}')" title="Preview Series Thumbnails">+</button>`
               }
             </td>
             <td>
@@ -9774,19 +10830,19 @@
                   <span style="opacity: 0.35; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px dashed var(--border-color); cursor: not-allowed;" title="Viewer requires Doctor or Radiologist role">Viewer</span>
                 `}
                 ${hasReport && (!currentPermissions || currentPermissions.canViewReports) ? `
-                  <button class="btn-report" onclick="openReportModal(event, '${s.studyUid}')" title="${badgeMeta.stage === 'WORKING' ? 'Preview Draft Word Doc' : (badgeMeta.stage === 'STUB' ? 'Inspect Empty / Stub Report Doc' : 'View / Print Diagnostic Radiology Report')}">
+                  <button class="btn-report" onclick="openReportModal(event, '${jsUid}')" title="${badgeMeta.stage === 'WORKING' ? 'Preview Draft Word Doc' : (badgeMeta.stage === 'STUB' ? 'Inspect Empty / Stub Report Doc' : 'View / Print Diagnostic Radiology Report')}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                     ${badgeMeta.stage === 'WORKING' ? 'Draft' : (badgeMeta.stage === 'STUB' ? 'Inspect' : 'Report')}
                   </button>
                 ` : ''}`}
-                <button class="btn-info-sm" onclick="openModal('${s.studyUid}')" title="View Full Details">
+                <button class="btn-info-sm" onclick="openModal('${jsUid}')" title="View Full Details">
                   ℹ️
                 </button>
               </div>
             </td>
           </tr>
-          <tr id="drawer-${s.studyUid}" class="series-drawer" style="display: none;">
-            <td colspan="10" id="drawer-content-${s.studyUid}" style="padding: 0;">
+          <tr id="drawer-${uidAttr}" class="series-drawer" style="display: none;">
+            <td colspan="10" id="drawer-content-${uidAttr}" style="padding: 0;">
               <div style="padding: 16px; text-align: center; color: var(--text-dim); font-size: 12px;">Loading series previews...</div>
             </td>
           </tr>
@@ -10025,12 +11081,15 @@
         btnRaw.style.color = 'var(--text-dim)';
       }
 
-      const s = allStudies.find(item => item.studyUid === targetStudyUid) || advSearchResults.find(item => item.studyUid === targetStudyUid) || {};
+      const s = (allStudies || []).find(item => item.studyUid === targetStudyUid)
+        || (Array.isArray(advStudiesPool) ? advStudiesPool.find(item => item.studyUid === targetStudyUid) : null)
+        || (advSearchResults || []).find(item => item.studyUid === targetStudyUid)
+        || {};
       const patientDisplayName = s.patientName || optPatientName || 'Patient';
       const patientIdVal = s.patientId || optPatientId || '';
 
       document.getElementById('reportPatientTitle').textContent = `Diagnostic Report: ${patientDisplayName}`;
-      document.getElementById('reportSubTitle').textContent = `${s.study || 'Study'} &bull; ${s.modality || ''} &bull; ${s.studyDate || ''} &bull; Accession: ${s.accessionNumber || '-'}`;
+      document.getElementById('reportSubTitle').textContent = `${s.study || 'Study'} • ${s.modality || ''} • ${s.studyDate || ''} • Accession: ${s.accessionNumber || s.hisReqNo || '-'}`;
 
       const docText = s.finalizedBy ? `Finalized By: ${s.finalizedBy}` : (s.referringPhysician ? `Ref Doctor: Dr. ${s.referringPhysician}` : '');
       document.getElementById('reportDoctorText').textContent = docText;
@@ -10472,47 +11531,48 @@
 
       tbody.innerHTML = filtered.map((c) => {
         const safeStudy = String(c.studyUid).replace(/[^a-zA-Z0-9._-]/g, '');
+        const jsUid = escapeJsArg(c.studyUid);
         const hasPhone = c.phone && c.phone.length >= 10;
-        const modClass = `badge-${(c.modality || 'other').toLowerCase()}`;
+        const modClass = getModalityBadgeClass(c.modality);
         
         let statusBadge = '';
         if (c.isFake || c.patientType === 'ZPATIENT') {
           statusBadge = `<span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 11px; font-weight: 700;" title="Hospital Fake / Test Patient (PATIENT TYPE: ZPATIENT). WhatsApp delivery ignored.">⛔ Fake (ZPATIENT)</span>`;
         } else if (c.alreadyDispatched) {
-          statusBadge = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11px;">✓ Delivered</span>`;
+          statusBadge = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11px;">✓ Delivered</span>`;
         } else if (hasPhone) {
-          statusBadge = `<span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 11px;">Final • Eligible</span>`;
+          statusBadge = `<span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #0284c7; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 11px;">Final • Eligible</span>`;
         } else {
-          statusBadge = `<span class="badge" style="background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.35); font-size: 11px;">Missing Mobile</span>`;
+          statusBadge = `<span class="badge" style="background: rgba(248, 113, 113, 0.15); color: #e11d48; border: 1px solid rgba(248, 113, 113, 0.35); font-size: 11px;">Missing Mobile</span>`;
         }
 
         return `
-          <tr id="bulkRow-${safeStudy}" style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: background 0.2s; ${c.isFake ? 'opacity: 0.65; background: rgba(239,68,68,0.04);' : ''}" onmouseover="this.style.background='rgba(255,255,255,0.03)'" onmouseout="this.style.background='${c.isFake ? 'rgba(239,68,68,0.04)' : 'transparent'}'">
+          <tr id="bulkRow-${safeStudy}" style="border-bottom: 1px solid var(--border-color); transition: background 0.2s; ${c.isFake ? 'opacity: 0.65; background: rgba(239,68,68,0.04);' : ''}" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background='${c.isFake ? 'rgba(239,68,68,0.04)' : 'transparent'}'">
             <td style="text-align: center; padding: 10px 8px;">
               ${c.isFake ?
                 `<input type="checkbox" disabled style="opacity: 0.25; cursor: not-allowed;" title="Fake patient (ZPATIENT) cannot be sent">` :
-                `<input type="checkbox" ${c.selected ? 'checked' : ''} onchange="toggleCandidateSelect('${c.studyUid}', this.checked)" style="accent-color: #10b981; cursor: pointer; width: 16px; height: 16px;">`
+                `<input type="checkbox" ${c.selected ? 'checked' : ''} onchange="toggleCandidateSelect('${jsUid}', this.checked)" style="accent-color: #10b981; cursor: pointer; width: 16px; height: 16px;">`
               }
             </td>
             <td style="padding: 10px 12px;">
-              <div style="font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 6px;">
+              <div style="font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
                 <span>${escapeHtml(c.patientName)}</span>
                 ${c.isFake ? `<span class="badge" style="background: rgba(239, 68, 68, 0.25); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 700;">Fake / Test</span>` : ''}
               </div>
-              <div style="font-size: 11px; color: #94a3b8;">ID: <code>${escapeHtml(c.patientId)}</code> ${c.age ? '&bull; ' + escapeHtml(c.age) : ''} ${c.sex ? '&bull; ' + escapeHtml(c.sex) : ''}</div>
+              <div style="font-size: 11px; color: var(--text-muted);">ID: <code>${escapeHtml(c.patientId)}</code> ${c.age ? '&bull; ' + escapeHtml(c.age) : ''} ${c.sex ? '&bull; ' + escapeHtml(c.sex) : ''}</div>
             </td>
             <td style="padding: 10px 12px;">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span class="modality-badge ${modClass}" style="font-size: 10px; padding: 1px 6px;">${escapeHtml(c.modality || '-')}</span>
-                ${c.isXray ? `<span class="badge" style="background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 700;" title="X-Ray test excluded from WhatsApp send by default">🩻 X-Ray</span>` : ''}
-                <span style="font-weight: 500; color: #e2e8f0; font-size: 12px;">${escapeHtml(c.study)}</span>
+                ${c.isXray ? `<span class="badge" style="background: rgba(245, 158, 11, 0.18); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 700;" title="X-Ray test excluded from WhatsApp send by default">🩻 X-Ray</span>` : ''}
+                <span style="font-weight: 500; color: var(--text-main); font-size: 12px;">${escapeHtml(c.study)}</span>
               </div>
-              <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">${escapeHtml(c.studyDate)}</div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${escapeHtml(c.studyDate)}</div>
             </td>
             <td style="padding: 10px 12px;">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 12px; color: #94a3b8; font-weight: 600;">+91</span>
-                <input type="text" value="${escapeHtml(c.phone || '')}" placeholder="10-digit mobile" maxlength="10" oninput="onBulkPhoneInput('${c.studyUid}', this.value)" style="width: 125px; background: rgba(15,23,42,0.8); border: 1px solid ${hasPhone && !c.isDummy && !c.isFake ? 'rgba(255,255,255,0.15)' : 'rgba(248,113,113,0.5)'}; color: #f8fafc; font-family: monospace; font-size: 12px; padding: 4px 8px; border-radius: 6px;">
+                <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">+91</span>
+                <input type="text" value="${escapeHtml(c.phone || '')}" placeholder="10-digit mobile" maxlength="10" oninput="onBulkPhoneInput('${jsUid}', this.value)" style="width: 125px; background: var(--bg-input); border: 1px solid ${hasPhone && !c.isDummy && !c.isFake ? 'var(--border-color)' : 'rgba(248,113,113,0.5)'}; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 4px 8px; border-radius: 6px;">
                 ${c.isFake ? `<span class="badge" title="Hospital Test / ZPATIENT registration ignored" style="font-size: 9px; padding: 2px 4px; background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 4px; font-weight: 700;">⛔ ZPATIENT Ignored</span>` : (c.isDummy ? `<span class="badge" title="Hospital dummy registration number. Please verify." style="font-size: 9px; padding: 2px 4px; background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); border-radius: 4px;">⚠️ Dummy</span>` : (c.phoneSource ? `<span class="badge" title="Source: ${escapeHtml(c.phoneSource)}" style="font-size: 9px; padding: 2px 5px; background: ${c.phoneSource.includes('HIS') ? 'rgba(56,189,248,0.18)' : 'rgba(16,185,129,0.15)'}; color: ${c.phoneSource.includes('HIS') ? '#38bdf8' : '#34d399'}; border: 1px solid ${c.phoneSource.includes('HIS') ? 'rgba(56,189,248,0.35)' : 'rgba(16,185,129,0.3)'}; border-radius: 4px;">${c.phoneSource.includes('HIS') ? '🏥 HIS' : (c.phoneSource.includes('EMR') ? 'EMR' : 'Saved')}</span>` : ''))}
               </div>
               ${isTest ? `<div style="font-size: 10px; color: #fbbf24; margin-top: 2px;">Diverts to: ${fixedTest} (Test)</div>` : ''}
@@ -10815,7 +11875,7 @@
 
       // Refresh WhatsApp logs & table in background
       try {
-        fetchWhatsAppLogs();
+        if (typeof loadWhatsAppLogs === 'function') loadWhatsAppLogs(false);
       } catch (_) {}
     }
 
@@ -11058,14 +12118,38 @@
     }
 
     function onAdvDateInputChange() {
+      document.querySelectorAll('#advancedSearchSection .preset-btn').forEach(b => b.classList.remove('active'));
+      const fromEl = document.getElementById('advDateFrom');
+      const toEl = document.getElementById('advDateTo');
+      if (fromEl?.value && toEl?.value && fromEl.value > toEl.value) {
+        const tmp = fromEl.value;
+        fromEl.value = toEl.value;
+        toEl.value = tmp;
+      }
       advStudiesPool = null;
       advLoadedRangeKey = '';
       triggerAdvSearchQuery();
     }
 
+    let advSearchAbortController = null;
+    let advSearchReqSeq = 0;
+
     async function triggerAdvSearchQuery() {
-      const fromVal = document.getElementById('advDateFrom')?.value;
-      const toVal = document.getElementById('advDateTo')?.value;
+      const reqId = ++advSearchReqSeq;
+      if (advSearchAbortController) {
+        try { advSearchAbortController.abort(); } catch (_) {}
+      }
+      advSearchAbortController = new AbortController();
+
+      const fromEl = document.getElementById('advDateFrom');
+      const toEl = document.getElementById('advDateTo');
+      let fromVal = fromEl?.value || '';
+      let toVal = toEl?.value || '';
+      if (fromVal && toVal && fromVal > toVal) {
+        [fromVal, toVal] = [toVal, fromVal];
+        if (fromEl) fromEl.value = fromVal;
+        if (toEl) toEl.value = toVal;
+      }
       const currentFrom = document.getElementById('dateFromInput')?.value;
       const currentTo = document.getElementById('dateToInput')?.value;
 
@@ -11076,28 +12160,55 @@
         } else if (advLoadedRangeKey !== `${fromVal}_${toVal}` || !Array.isArray(advStudiesPool)) {
           const tbody = document.getElementById('advSearchTableBody');
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="10"><div class="state-message"><div class="spinner"></div><p>Loading PACS + AOSTA HIS studies for ${fromVal} to ${toVal}...</p></div></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10"><div class="state-message"><div class="spinner"></div><p>Loading PACS + AOSTA HIS studies for ${escapeHtml(fromVal)} to ${escapeHtml(toVal)}...</p></div></td></tr>`;
           }
           try {
             const includeHis = document.getElementById('toggleIncludeHis')?.checked !== false;
-            const res = await fetch(`/api/studies?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&includeHis=${includeHis ? '1' : '0'}&limit=5000`);
+            const res = await fetch(`/api/studies?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&includeHis=${includeHis ? '1' : '0'}&limit=5000`, { signal: advSearchAbortController.signal });
             const data = await res.json();
-            if (data.success) {
+            if (reqId !== advSearchReqSeq) return;
+            if (res.ok && data.success) {
               advStudiesPool = data.data || [];
               advLoadedRangeKey = `${fromVal}_${toVal}`;
               populateAdvSearchRadiologists(advStudiesPool);
+            } else {
+              advSearchResults = [];
+              if (tbody) {
+                tbody.innerHTML = `<tr><td colspan="10"><div class="state-message" style="color:#f43f5e;"><p>Failed to fetch studies: ${escapeHtml(data?.error || `HTTP ${res.status}`)}</p></div></td></tr>`;
+              }
+              const countBadge = document.getElementById('advResultsCount');
+              if (countBadge) countBadge.textContent = '0 Studies';
+              const summaryText = document.getElementById('advResultsSummaryText');
+              if (summaryText) summaryText.innerHTML = 'Showing <strong>0</strong> matching studies';
+              renderAdvSearchPagination(0, 0, 0, 0);
+              return;
             }
           } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            if (reqId !== advSearchReqSeq) return;
             console.error('Advanced search fetch error:', err);
+            advSearchResults = [];
+            if (tbody) {
+              tbody.innerHTML = `<tr><td colspan="10"><div class="state-message" style="color:#f43f5e;"><p>Network error querying studies: ${escapeHtml(err.message)}</p></div></td></tr>`;
+            }
+            const countBadge = document.getElementById('advResultsCount');
+            if (countBadge) countBadge.textContent = '0 Studies';
+            renderAdvSearchPagination(0, 0, 0, 0);
+            return;
           }
         }
       }
-      executeAdvSearch();
+      if (reqId !== advSearchReqSeq) return;
+      executeAdvSearch(true);
     }
 
-    function executeAdvSearch() {
-      const sourcePool = Array.isArray(advStudiesPool) ? advStudiesPool : (allStudies || []);
-      if (!sourcePool) return;
+    function executeAdvSearch(resetPage = true) {
+      const rawPool = Array.isArray(advStudiesPool) ? advStudiesPool : (allStudies || []);
+      if (!rawPool) return;
+      const hideZPatient = document.getElementById('toggleHideZPatient')?.checked === true;
+      const sourcePool = hideZPatient
+        ? rawPool.filter(item => !(item.isFakePatient || item.patientType === 'ZPATIENT'))
+        : rawPool;
 
       const nameQuery = (document.getElementById('advPatientName')?.value || '').trim().toLowerCase();
       const idQuery = (document.getElementById('advPatientId')?.value || '').trim().toLowerCase();
@@ -11116,7 +12227,7 @@
       advSearchResults = sourcePool.filter(item => {
         if (nameQuery && !(item.patientName || '').toLowerCase().includes(nameQuery)) return false;
         if (idQuery && !(item.patientId || '').toLowerCase().includes(idQuery)) return false;
-        if (accQuery && !(item.accessionNumber || '').toLowerCase().includes(accQuery)) return false;
+        if (accQuery && !(item.accessionNumber || '').toLowerCase().includes(accQuery) && !(item.hisReqNo || '').toLowerCase().includes(accQuery)) return false;
 
         if (fromVal || toVal) {
           const itemDate = String(item.studyDate || '').trim().slice(0, 10);
@@ -11126,17 +12237,8 @@
           }
         }
 
-        if (modVal !== 'ALL') {
-          const itemMod = String(item.modality || '').trim().toUpperCase();
-          if (modVal === 'CT/MR') {
-            if (!['CT', 'MR', 'MRI'].includes(itemMod)) return false;
-          } else if (modVal === 'DX/CR') {
-            if (!['DX', 'CR', 'RG', 'XR'].includes(itemMod)) return false;
-          } else if (modVal === 'OT') {
-            if (['DX', 'US', 'CT', 'MR', 'CR', 'XA', 'MG', 'SR'].includes(itemMod)) return false;
-          } else if (itemMod !== modVal) {
-            return false;
-          }
+        if (modVal !== 'ALL' && !matchesModalityFilter(item, modVal)) {
+          return false;
         }
 
         if (radVal !== 'ALL') {
@@ -11153,7 +12255,7 @@
         if (statusVal !== 'ALL' && !matchesWorkflowStatusFilter(item, statusVal)) return false;
         if (genderVal !== 'ALL' && String(item.sex || '').trim().toUpperCase() !== genderVal) return false;
 
-        const imgs = parseInt(item.images, 10) || 1;
+        const imgs = item.isHisPending ? 0 : (parseInt(item.images, 10) || 1);
         if (minSlicesVal > 0 && imgs < minSlicesVal) return false;
 
         if (instQuery) {
@@ -11164,13 +12266,13 @@
         return true;
       });
 
-      advCurrentPage = 1;
+      if (resetPage) advCurrentPage = 1;
       const countBadge = document.getElementById('advResultsCount');
       if (countBadge) countBadge.textContent = `${advSearchResults.length} Studies`;
 
       let totalSlices = 0;
       advSearchResults.forEach(s => {
-        totalSlices += parseInt(s.images, 10) || 1;
+        totalSlices += s.isHisPending ? 0 : (parseInt(s.images, 10) || 1);
       });
 
       const summaryText = document.getElementById('advResultsSummaryText');
@@ -11225,17 +12327,19 @@
       let html = '';
       pageItems.forEach(s => {
         const badgeMeta = getWorkflowBadgeMeta(s);
-        const mod = s.modality || 'OTHER';
-        const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
+        const mod = String(s.modality || 'OTHER').trim().toUpperCase();
+        const modClass = getModalityBadgeClass(mod);
+        const uidAttr = escapeHtml(s.studyUid || '');
+        const jsUid = escapeJsArg(s.studyUid || '');
         const viewerUrl = s.isHisPending ? '#' : getViewerUrl(s.studyUid);
         const hasReport = badgeMeta.stage === 'FINAL' || badgeMeta.stage === 'STUB' || badgeMeta.stage === 'WORKING';
 
         html += `
-          <tr id="adv-row-${s.studyUid}" onclick="openModal('${s.studyUid}')">
+          <tr id="adv-row-${uidAttr}" onclick="openModal('${jsUid}')">
             <td onclick="event.stopPropagation()" style="text-align: center;">
               ${s.isHisPending
                 ? `<span title="Not yet in PACS" style="color: var(--text-dim); font-size: 11px;">&mdash;</span>`
-                : `<button class="btn-expand" id="adv-expand-btn-${s.studyUid}" onclick="toggleAdvSeries(event, '${s.studyUid}')" title="Preview Series Thumbnails">+</button>`
+                : `<button class="btn-expand" id="adv-expand-btn-${uidAttr}" onclick="toggleAdvSeries(event, '${jsUid}')" title="Preview Series Thumbnails">+</button>`
               }
             </td>
             <td>
@@ -11299,17 +12403,17 @@
                   <span style="opacity: 0.35; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px dashed var(--border-color); cursor: not-allowed;" title="Viewer requires Doctor or Radiologist role">Viewer</span>
                 `}
                 ${hasReport && (!currentPermissions || currentPermissions.canViewReports) ? `
-                  <button class="btn-report" onclick="openReportModal(event, '${s.studyUid}')" title="${badgeMeta.stage === 'WORKING' ? 'Preview Draft Word Doc' : (badgeMeta.stage === 'STUB' ? 'Inspect Empty / Stub Report Doc' : 'View / Print Diagnostic Radiology Report')}">
+                  <button class="btn-report" onclick="openReportModal(event, '${jsUid}')" title="${badgeMeta.stage === 'WORKING' ? 'Preview Draft Word Doc' : (badgeMeta.stage === 'STUB' ? 'Inspect Empty / Stub Report Doc' : 'View / Print Diagnostic Radiology Report')}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                     ${badgeMeta.stage === 'WORKING' ? 'Draft' : (badgeMeta.stage === 'STUB' ? 'Inspect' : 'Report')}
                   </button>
                 ` : ''}`}
-                <button class="btn-info-sm" onclick="openModal('${s.studyUid}')" title="View Full Details">ℹ️</button>
+                <button class="btn-info-sm" onclick="openModal('${jsUid}')" title="View Full Details">ℹ️</button>
               </div>
             </td>
           </tr>
-          <tr id="adv-drawer-${s.studyUid}" class="series-drawer" style="display: none;">
-            <td colspan="10" id="adv-drawer-content-${s.studyUid}" style="padding: 0;">
+          <tr id="adv-drawer-${uidAttr}" class="series-drawer" style="display: none;">
+            <td colspan="10" id="adv-drawer-content-${uidAttr}" style="padding: 0;">
               <div style="padding: 16px; text-align: center; color: var(--text-dim); font-size: 12px;">Loading series previews...</div>
             </td>
           </tr>
@@ -11358,18 +12462,18 @@
       }
 
       if (startPage > 1) {
-        html += `<button class="page-num-btn" onclick="goToAdvPage(1)">1</button>`;
-        if (startPage > 2) html += `<span class="page-num-ellipsis">&hellip;</span>`;
+        html += `<button class="page-btn" onclick="goToAdvPage(1)">1</button>`;
+        if (startPage > 2) html += `<span class="page-ellipsis">&hellip;</span>`;
       }
 
       for (let p = startPage; p <= endPage; p++) {
         const activeClass = p === advCurrentPage ? 'active' : '';
-        html += `<button class="page-num-btn ${activeClass}" onclick="goToAdvPage(${p})">${p}</button>`;
+        html += `<button class="page-btn ${activeClass}" onclick="goToAdvPage(${p})">${p}</button>`;
       }
 
       if (endPage < totalPages) {
-        if (endPage < totalPages - 1) html += `<span class="page-num-ellipsis">&hellip;</span>`;
-        html += `<button class="page-num-btn" onclick="goToAdvPage(${totalPages})">${totalPages}</button>`;
+        if (endPage < totalPages - 1) html += `<span class="page-ellipsis">&hellip;</span>`;
+        html += `<button class="page-btn" onclick="goToAdvPage(${totalPages})">${totalPages}</button>`;
       }
 
       navEl.innerHTML = html;
@@ -11444,25 +12548,33 @@
         return;
       }
 
-      let html = `<div class="filmstrip-scroll">`;
+      const fullViewerUrl = getViewerUrl(studyUid);
+      let cardsHtml = '';
       seriesList.forEach(ser => {
-        const thumbUrl = `/api/study/${encodeURIComponent(studyUid)}/thumbnail?series=${encodeURIComponent(ser.seriesNumber || 1)}`;
-        const fullViewerUrl = getViewerUrl(studyUid);
-        html += `
-          <div class="filmstrip-card" onclick="window.open('${fullViewerUrl}', '_blank')">
-            <div class="filmstrip-thumb-wrap">
-              <img src="${thumbUrl}" class="filmstrip-img" alt="Series ${ser.seriesNumber}" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'130\\' height=\\'100\\' viewBox=\\'0 0 130 100\\'><rect width=\\'130\\' height=\\'100\\' fill=\\'%231e293b\\'/><text x=\\'50%\\' y=\\'50%\\' fill=\\'%2364748b\\' font-size=\\'11\\' text-anchor=\\'middle\\' dy=\\'.3em\\'>${ser.modality || 'DICOM'}</text></svg>';">
-              <div class="filmstrip-badge">Ser #${ser.seriesNumber || '1'}</div>
-            </div>
+        const thumbUrl = ser.thumbnailUrl || `/api/thumbnail/${encodeURIComponent(studyUid)}/${encodeURIComponent(ser.seriesUid || ser.seriesNumber || '1')}`;
+        const serDesc = ser.seriesDescription || ser.description || ('Series ' + (ser.seriesNumber || '1'));
+        const serCount = ser.instanceCount ?? ser.instancesCount ?? 1;
+        cardsHtml += `
+          <div class="filmstrip-card" onclick="window.open('${escapeJsArg(fullViewerUrl)}', '_blank')" title="Series ${escapeHtml(ser.seriesNumber || '1')}: Click to launch in DICOM Viewer">
+            <img class="filmstrip-thumb" src="${thumbUrl}" alt="Series ${escapeHtml(ser.seriesNumber || '1')}" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'145\\' height=\\'105\\' fill=\\'%23111827\\'><text x=\\'50%\\' y=\\'50%\\' fill=\\'%2364748b\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'12\\'>DICOM S.${ser.seriesNumber || '1'}</text></svg>'">
             <div class="filmstrip-info">
-              <div class="filmstrip-title" title="${escapeHtml(ser.description || 'DICOM Series')}">${escapeHtml(ser.description || 'Series #' + (ser.seriesNumber || '1'))}</div>
-              <div class="filmstrip-meta">${ser.instancesCount || 1} Images &bull; ${escapeHtml(ser.modality || '')}</div>
+              <div class="filmstrip-desc" title="${escapeHtml(serDesc)}">${escapeHtml(serDesc)}</div>
+              <div class="filmstrip-meta">Series #${escapeHtml(ser.seriesNumber || '1')} &bull; ${serCount} imgs</div>
             </div>
           </div>
         `;
       });
-      html += `</div>`;
-      content.innerHTML = html;
+      content.innerHTML = `
+        <div style="padding: 12px 20px 8px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.5px;">Series Filmstrip Preview (${seriesList.length} Series)</span>
+            <a href="${fullViewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" style="font-size: 11px; color: var(--accent-cyan); text-decoration: none; font-weight: 600;">Open All in ZeroFootprint Viewer &rarr;</a>
+          </div>
+          <div class="filmstrip-wrap">
+            ${cardsHtml}
+          </div>
+        </div>
+      `;
     }
 
     function exportAdvSearchResultsToCsv() {
@@ -11481,8 +12593,8 @@
         `"${(s.study || '').replace(/"/g, '""')}"`,
         `"${(s.studyDate || '').replace(/"/g, '""')}"`,
         `"${(s.studyTime || '').substring(0, 8)}"`,
-        s.images || 1,
-        s.series || 1,
+        s.isHisPending ? 0 : (s.images || 1),
+        s.isHisPending ? 0 : (s.series || 1),
         `"${(s.institution || '').replace(/"/g, '""')}"`,
         `"${(s.referringPhysician || '').replace(/"/g, '""')}"`,
         `"${(s.finalizedBy || '').replace(/"/g, '""')}"`,
@@ -11509,8 +12621,15 @@
       'US': '#10b981',
       'CT': '#f59e0b',
       'MR': '#a855f7',
+      'MRI': '#a855f7',
       'CR': '#ec4899',
       'XA': '#f43f5e',
+      'XF': '#f43f5e',
+      'MG': '#fb7185',
+      'SR': '#06b6d4',
+      'RG': '#0ea5e9',
+      'XR': '#0ea5e9',
+      'PX': '#14b8a6',
       'OT': '#64748b',
       'OTHER': '#64748b'
     };
@@ -11520,22 +12639,32 @@
       'US': 'Ultrasound Imaging',
       'CT': 'Computed Tomography',
       'MR': 'Magnetic Resonance (MRI)',
+      'MRI': 'Magnetic Resonance (MRI)',
       'CR': 'Computed Radiography',
       'XA': 'X-Ray Angiography / Cath Lab',
+      'XF': 'Fluoroscopy',
+      'MG': 'Mammography',
+      'SR': 'Structured Report',
+      'RG': 'Radiographic Imaging',
+      'XR': 'X-Ray Examination',
+      'PX': 'Panoramic X-Ray',
       'OT': 'Other / Secondary Capture'
     };
 
     function renderAnalytics() {
-      if (!allStudies || allStudies.length === 0) return;
+      const hideZPatient = document.getElementById('toggleHideZPatient')?.checked === true;
+      const baseStudies = hideZPatient
+        ? (allStudies || []).filter(s => !(s.isFakePatient || s.patientType === 'ZPATIENT'))
+        : (allStudies || []);
 
-      const totalStudies = allStudies.length;
+      const totalStudies = baseStudies.length;
       let totalImages = 0;
       let finalCount = 0;
       const modStats = {};
       const hourCounts = Array(24).fill(0);
       const hourByMod = {};
 
-      allStudies.forEach(s => {
+      baseStudies.forEach(s => {
         const mod = (s.modality || 'OTHER').toUpperCase();
         const imgs = s.isHisPending ? 0 : (Math.max(1, parseInt(s.images, 10) || 1));
         totalImages += imgs;
@@ -11548,18 +12677,24 @@
         if (!modStats[mod]) {
           modStats[mod] = {
             count: 0,
+            pacsCount: 0,
             images: 0,
+            statusHisPending: 0,
             statusNew: 0,
             statusRead: 0,
+            statusStub: 0,
             statusFinal: 0,
             fullName: MODALITY_FULLNAMES[mod] || `${mod} Imaging`
           };
         }
         modStats[mod].count++;
+        if (!s.isHisPending) modStats[mod].pacsCount++;
         modStats[mod].images += imgs;
 
-        if (stage === 'HIS_PENDING' || stage === 'NEW') modStats[mod].statusNew++;
-        else if (stage === 'WORKING' || stage === 'STUB') modStats[mod].statusRead++;
+        if (stage === 'HIS_PENDING') modStats[mod].statusHisPending++;
+        else if (stage === 'NEW') modStats[mod].statusNew++;
+        else if (stage === 'WORKING') modStats[mod].statusRead++;
+        else if (stage === 'STUB') modStats[mod].statusStub++;
         else modStats[mod].statusFinal++;
 
         if (s.studyTime && s.studyTime.length >= 2) {
@@ -11588,7 +12723,7 @@
       document.getElementById('aKpiHeavyMod').textContent = `${heavyMod} (${heavyPct}%)`;
       document.getElementById('aKpiHeavyModSub').textContent = `${maxImages.toLocaleString()} total slices in pool`;
 
-      const signRate = totalStudies > 0 ? ((finalCount / totalStudies) * 100).toFixed(1) : '0';
+      const signRate = totalStudies > 0 ? ((finalCount / totalStudies) * 100).toFixed(1) : '0.0';
       document.getElementById('aKpiSignRate').textContent = `${signRate}%`;
       document.getElementById('aKpiSignRateSub').textContent = `${finalCount} of ${totalStudies} verified`;
 
@@ -11607,16 +12742,20 @@
       if (!tbody) return;
 
       const sortedMods = Object.keys(modStats).sort((a, b) => modStats[b].images - modStats[a].images);
+      if (sortedMods.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">No PACS studies found in the selected date range.</td></tr>`;
+        return;
+      }
 
       let html = '';
       sortedMods.forEach(mod => {
         const item = modStats[mod];
-        const studyPct = totalStudies > 0 ? ((item.count / totalStudies) * 100).toFixed(1) : '0';
-        const slicePct = totalImages > 0 ? ((item.images / totalImages) * 100).toFixed(1) : '0';
-        const avgSlices = (item.images / item.count).toFixed(1);
+        const studyPct = totalStudies > 0 ? ((item.count / totalStudies) * 100).toFixed(1) : '0.0';
+        const slicePct = totalImages > 0 ? ((item.images / totalImages) * 100).toFixed(1) : '0.0';
+        const avgSlices = item.pacsCount > 0 ? (item.images / item.pacsCount).toFixed(1) : '0.0';
         const signedPct = item.count > 0 ? Math.round((item.statusFinal / item.count) * 100) : 0;
 
-        const modClass = `mod-${mod}` in { 'mod-US': 1, 'mod-DX': 1, 'mod-CT': 1, 'mod-MR': 1, 'mod-CR': 1, 'mod-XA': 1 } ? `mod-${mod}` : 'mod-OTHER';
+        const modClass = getModalityBadgeClass(mod);
 
         html += `
           <tr>
@@ -11629,7 +12768,7 @@
             <td><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">${avgSlices}</span></td>
             <td>
               <div style="display: flex; align-items: center; gap: 8px;">
-                <div style="flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; min-width: 60px;">
+                <div style="flex: 1; height: 6px; background: var(--border-color); border-radius: 99px; overflow: hidden; min-width: 60px;">
                   <div style="width: ${signedPct}%; height: 100%; background: #10b981; border-radius: 99px;"></div>
                 </div>
                 <span style="font-size: 12px; font-weight: 600; color: #34d399; min-width: 36px;">${signedPct}%</span>
@@ -11723,17 +12862,19 @@
               type: 'linear',
               display: true,
               position: 'left',
+              beginAtZero: true,
               title: { display: true, text: 'Exams Count', color: '#38bdf8', font: { weight: '600' } },
               grid: { color: theme.gridColor },
-              ticks: { color: theme.fontColor }
+              ticks: { color: theme.fontColor, precision: 0 }
             },
             y1: {
               type: 'linear',
               display: true,
               position: 'right',
+              beginAtZero: true,
               title: { display: true, text: 'DICOM Slices', color: '#f59e0b', font: { weight: '600' } },
               grid: { drawOnChartArea: false },
-              ticks: { color: theme.fontColor }
+              ticks: { color: theme.fontColor, precision: 0 }
             }
           }
         }
@@ -11867,7 +13008,7 @@
               stacked: true,
               beginAtZero: true,
               grid: { color: theme.gridColor },
-              ticks: { color: theme.fontColor, stepSize: 5 }
+              ticks: { color: theme.fontColor, precision: 0 }
             }
           }
         }
@@ -11885,8 +13026,10 @@
       const theme = getChartTheme();
       const labels = Object.keys(modStats).sort((a, b) => modStats[b].count - modStats[a].count);
       const finals = labels.map(l => modStats[l].statusFinal);
+      const stubs = labels.map(l => modStats[l].statusStub || 0);
       const reads = labels.map(l => modStats[l].statusRead);
       const news = labels.map(l => modStats[l].statusNew);
+      const hisPendings = labels.map(l => modStats[l].statusHisPending || 0);
 
       const ctx = canvas.getContext('2d');
       chartInstances.statusChart = new Chart(ctx, {
@@ -11901,7 +13044,13 @@
               borderRadius: 4
             },
             {
-              label: 'READ / Assigned',
+              label: 'STUB / Empty',
+              data: stubs,
+              backgroundColor: '#f43f5e',
+              borderRadius: 4
+            },
+            {
+              label: 'WORKING Draft',
               data: reads,
               backgroundColor: '#3b82f6',
               borderRadius: 4
@@ -11910,6 +13059,12 @@
               label: 'NEW Unread',
               data: news,
               backgroundColor: '#f59e0b',
+              borderRadius: 4
+            },
+            {
+              label: 'HIS Pending',
+              data: hisPendings,
+              backgroundColor: '#8b5cf6',
               borderRadius: 4
             }
           ]
@@ -11936,8 +13091,9 @@
           scales: {
             x: {
               stacked: true,
+              beginAtZero: true,
               grid: { color: theme.gridColor },
-              ticks: { color: theme.fontColor }
+              ticks: { color: theme.fontColor, precision: 0 }
             },
             y: {
               stacked: true,
@@ -11967,8 +13123,18 @@
     }
 
     function escapeHtml(text) {
-      if (!text) return '';
-      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      if (text === null || text === undefined) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsArg(text) {
+      if (text === null || text === undefined) return '';
+      return escapeHtml(String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
 
     // ========================================================
@@ -12341,7 +13507,9 @@
         });
         const data = await res.json();
         if (res.ok && data.success) {
-          if (statusEl) statusEl.innerHTML = `<span style="color:#34d399; font-weight:700;">✅ Dispatched to ${escapeHtml(phone)} (ID: ${data.metaMessageId || 'OK'})</span>`;
+          const msgId = data.messageId || data.metaMessageId || 'OK';
+          const rcpt = data.recipient || data.phone || phone;
+          if (statusEl) statusEl.innerHTML = `<span style="color:#34d399; font-weight:700;">✅ Dispatched to ${escapeHtml(rcpt)} (ID: ${escapeHtml(msgId)})</span>`;
           loadAdminLogs();
         } else {
           if (statusEl) statusEl.innerHTML = `<span style="color:#f87171;">❌ Failed: ${escapeHtml(data.error || 'Delivery failed')}</span>`;
@@ -12739,7 +13907,9 @@
         });
         const data = await res.json();
         if (res.ok && data.success) {
-          alert(`✅ WhatsApp Test Dispatch Successful!\n• Delivered to: ${data.phone || phone}\n• Status: ${data.message || 'Queued / Dispatched via WATI Gateway'}\n• Message ID: ${data.metaMessageId || 'OK'}`);
+          const msgId = data.messageId || data.metaMessageId || 'OK';
+          const rcpt = data.recipient || data.phone || phone;
+          alert(`✅ WhatsApp Test Dispatch Successful!\n• Delivered to: ${rcpt}\n• Status: ${data.message || 'Queued / Dispatched via WATI Gateway'}\n• Message ID: ${msgId}`);
           loadAdminLogs();
         } else {
           alert(`❌ Test dispatch failed: ${data.error || 'Server error'}`);
@@ -13022,35 +14192,8 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.success && Array.isArray(data.logs)) {
-          if (data.logs.length === 0) {
-            consoleEl.innerHTML = `<div style="color:var(--text-dim); text-align:center; padding:20px;">No audit events recorded yet.</div>`;
-            return;
-          }
-
-          consoleEl.innerHTML = data.logs.map(log => {
-            const time = new Date(log.timestamp || Date.now()).toLocaleTimeString('en-US', { hour12: false });
-            const mod = (log.module || 'SYS').toUpperCase();
-            const act = log.action || 'EVENT';
-            const user = log.performedBy || 'system';
-            const desc = escapeHtml(log.description || '');
-
-            let modColor = '#38bdf8';
-            if (mod === 'PACS') modColor = '#f59e0b';
-            if (mod === 'STORAGE') modColor = '#a855f7';
-            if (mod === 'USERS') modColor = '#10b981';
-            if (mod === 'WHATSAPP') modColor = '#34d399';
-
-            return `
-              <div class="admin-log-line">
-                <span class="admin-log-time">${time}</span>
-                <span class="admin-log-module" style="color:${modColor};">[${mod}]</span>
-                <span class="admin-log-action">${act}:</span>
-                <span class="admin-log-desc">${desc}</span>
-                <span style="color:var(--text-dim); font-size:10px; margin-left:auto;">by @${escapeHtml(user)}</span>
-              </div>
-            `;
-          }).join('');
-
+          cachedAdminLogs = data.logs;
+          renderFilteredAdminLogs();
           if (notify) alert('✅ Live system audit log stream refreshed.');
         }
       } catch (err) {

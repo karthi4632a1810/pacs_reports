@@ -129,8 +129,8 @@ function mapHisProcToPacsModalities(procGroup, procName) {
   if (g === 'CT') return ['CT'];
   if (g === 'MR' || g === 'MRI') return ['MR'];
   if (g === 'FUNCTIONAL TEST') return [];
-  if (p.includes('CT ')) return ['CT'];
-  if (p.includes('MRI ') || p.includes('MR ')) return ['MR'];
+  if (/\bCT\b|HRCT|NCCT|CECT|CTPA/.test(p)) return ['CT'];
+  if (/\bMRI?\b/.test(p)) return ['MR'];
   if (p.includes('USG') || p.includes('ULTRASOUND') || p.includes('DOPPLER')) return ['US'];
   return g ? [g] : [];
 }
@@ -164,6 +164,7 @@ function normalizeHisRow(row) {
   const procedure = String(row['PROCEDURE'] || '').replace(/\s+/g, ' ').trim();
   const reqDateRaw = String(row['REQUEST DATE'] || '').trim();
 
+  const hisStatus = String(row['STATUS'] || '').trim();
   return {
     regNo,
     visitClass: String(row['IP/OP/OT'] || '').trim(),
@@ -177,13 +178,14 @@ function normalizeHisRow(row) {
     gender: normalizeGender(row['GENDER']),
     patientType,
     isFake: isFakeZPatient(patientType),
+    isCancelled: /^\s*CANCEL/i.test(hisStatus),
     sourceName: String(row['SOURCE NAME'] || '').trim(),
     procGroup,
     procedure,
     modality: pickDisplayModality(procGroup, procedure),
     pacsTargetMods: mapHisProcToPacsModalities(procGroup, procedure),
     isNonPacs: isNonPacsFunctionalOrder(procGroup, procedure),
-    hisStatus: String(row['STATUS'] || '').trim(),
+    hisStatus,
     doctorName: String(row['DOCTOR NAME'] || '').trim(),
     hisRadiologist: String(row['RADIOLOGIST'] || '').trim(),
     ward: String(row['WARD'] || '').trim(),
@@ -345,6 +347,12 @@ async function fetchAostaHisSnapshot(fromYmd, toYmd, { timeoutMs = 8000, useCach
  * 1) Enrich PACS studies with HIS `patientType`, `isFakePatient`, mobile, and order refs.
  * 2) Emit real unmatched HIS imaging orders as `HIS_PENDING` synthetic items (`ZPATIENT` & functional tests excluded).
  */
+function parseIsoYmdUtcMs(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(toIsoYmd(ymd));
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
 function reconcileHisWithPacsStudies({ pacsStudies = [], hisSnapshot, isXrayStudyFn }) {
   const pacsByPid = new Map();
   for (const s of pacsStudies) {
@@ -378,6 +386,7 @@ function reconcileHisWithPacsStudies({ pacsStudies = [], hisSnapshot, isXrayStud
 
   const hisPendingStudies = [];
   let functionalExcludedCount = 0;
+  let cancelledExcludedCount = 0;
   let matchedToPacsCount = 0;
 
   if (hisSnapshot && hisSnapshot.available) {
@@ -388,12 +397,28 @@ function reconcileHisWithPacsStudies({ pacsStudies = [], hisSnapshot, isXrayStud
         functionalExcludedCount++;
         continue;
       }
+      if (row.isCancelled || /^\s*CANCEL/i.test(row.hisStatus || '')) {
+        cancelledExcludedCount++;
+        continue;
+      }
 
+      const hisDateMs = parseIsoYmdUtcMs(row.studyDate);
       const pidStudies = pacsByPid.get(row.regNo) || [];
       const matching = pidStudies.filter(s => {
-        if (row.pacsTargetMods.length === 0) return true;
+        if (s.accessionNumber && row.reqNo && String(s.accessionNumber).trim() === String(row.reqNo).trim()) {
+          return true;
+        }
         const m = String(s.modality || '').trim().toUpperCase();
-        return row.pacsTargetMods.includes(m);
+        if (row.pacsTargetMods.length > 0 && !row.pacsTargetMods.includes(m)) {
+          return false;
+        }
+        if (hisDateMs !== null && s.studyDate) {
+          const pacsDateMs = parseIsoYmdUtcMs(s.studyDate);
+          if (pacsDateMs !== null && Math.abs(pacsDateMs - hisDateMs) > 2 * 86400000) {
+            return false;
+          }
+        }
+        return true;
       });
 
       if (matching.length > 0) {
@@ -457,6 +482,7 @@ function reconcileHisWithPacsStudies({ pacsStudies = [], hisSnapshot, isXrayStud
       rawHisTotal: hisSnapshot.totalRaw || 0,
       zPatientExcluded: hisSnapshot.zPatientCount || 0,
       functionalExcluded: functionalExcludedCount,
+      cancelledExcluded: cancelledExcludedCount,
       matchedToPacs: matchedToPacsCount,
       pendingNotInPacs: hisPendingStudies.length
     } : null

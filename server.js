@@ -36,6 +36,7 @@ const {
 const settingsManager = require('./settingsManager');
 const { parseReportFromPdf, parseReportFromText, generateReportHtml, renderModernPdf, validateFinalClinicalContent, formatReportFilename } = require('./reportGenerator');
 const { registerReportsRoutes } = require('./reportsApi');
+const { verifyStudyDicomIntegrity, verifyStudyReportIdentity } = require('./dicomIntegrityService');
 
 const app = express();
 app.set('trust proxy', true);
@@ -463,6 +464,22 @@ function getTodayIstYmdServer() {
   const istMs = Date.now() + 5.5 * 60 * 60 * 1000;
   return new Date(istMs).toISOString().slice(0, 10);
 }
+function getIstYmdOffsetServer(daysOffset = 0) {
+  const istMs = Date.now() + 5.5 * 60 * 60 * 1000 + daysOffset * 86400000;
+  return new Date(istMs).toISOString().slice(0, 10);
+}
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function matchesModalityServer(itemMod, reqMod) {
+  const m = String(itemMod || '').trim().toUpperCase();
+  const r = String(reqMod || '').trim().toUpperCase();
+  if (!r || r === 'ALL') return true;
+  if (r === 'MR' || r === 'MRI') return m === 'MR' || m === 'MRI';
+  if (r === 'XA') return m === 'XA' || m === 'XF';
+  if (r === 'OT') return !['CT', 'MR', 'MRI', 'CR', 'DX', 'US', 'MG', 'XA', 'XF', 'PX'].includes(m);
+  return m === r;
+}
 async function runWithConcurrency(items, concurrency, workerFn) {
   let index = 0;
   const workerCount = Math.max(1, Math.min(concurrency, items.length));
@@ -513,15 +530,20 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
   try {
     const { from, to, status, modality, search, includeHis, hideZPatient, refresh, limit, offset } = req.query;
     const todayIst = getTodayIstYmdServer();
-    const fromYmd = String(from || todayIst).trim();
-    const toYmd = String(to || fromYmd).trim();
+    let fromYmd = String(from || todayIst).trim();
+    let toYmd = String(to || fromYmd).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromYmd) && /^\d{4}-\d{2}-\d{2}$/.test(toYmd) && fromYmd > toYmd) {
+      [fromYmd, toYmd] = [toYmd, fromYmd];
+    }
     const includeHisFlag = includeHis !== '0' && includeHis !== 'false';
     const hideZPatientFlag = hideZPatient === '1' || hideZPatient === 'true';
     const forceRefresh = refresh === '1' || refresh === 'true';
 
     const params = new URLSearchParams();
-    if (from) params.append('from', from);
-    if (to) params.append('to', to);
+    if (from || to) {
+      params.append('from', fromYmd);
+      params.append('to', toYmd);
+    }
     params.append('limit', limit || '5000');
     if (offset) params.append('offset', offset);
 
@@ -545,9 +567,39 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
       ? fetchAostaHisSnapshot(fromYmd, toYmd, { timeoutMs: 7000, useCache: !forceRefresh }).catch(() => null)
       : Promise.resolve(null);
 
-    const [data, hisSnapshot] = await Promise.all([pacsPromise, hisPromise]);
+    const [pacsSettled, hisSnapshot] = await Promise.all([
+      pacsPromise.then(value => ({ ok: true, value })).catch(err => ({ ok: false, err })),
+      hisPromise
+    ]);
+
+    let data = pacsSettled.ok ? pacsSettled.value : null;
+    let pacsSource = 'pacs_live';
+    let degradedWarning = null;
+
     if (!data || !data.success || !Array.isArray(data.data)) {
-      return res.json(data);
+      const pacsErrMsg = pacsSettled.ok
+        ? (data?.error || 'Invalid PACS API response')
+        : pacsSettled.err.message;
+      const db = await connectDB().catch(() => null);
+      if (!db) {
+        if (data && data.success === false) {
+          return res.json(data);
+        }
+        throw new Error(pacsErrMsg);
+      }
+      const mongoQuery = {};
+      if (fromYmd && toYmd) {
+        mongoQuery.studyDate = { $gte: fromYmd, $lte: toYmd };
+      }
+      const maxLim = Math.min(5000, Math.max(1, parseInt(limit, 10) || 5000));
+      const mongoRows = await db.collection('studies')
+        .find(mongoQuery)
+        .sort({ studyDate: -1, studyTime: -1 })
+        .limit(maxLim)
+        .toArray();
+      pacsSource = 'mongodb_offline';
+      degradedWarning = `PACS server unreachable (${pacsErrMsg}); showing cached MongoDB studies.`;
+      data = { success: true, data: mongoRows, stats: {} };
     }
 
     const now = Date.now();
@@ -582,10 +634,10 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
 
       if (isPacsFinal) {
         if (!s.hasFinalPdf) {
-          const cached = remotePdfHeadCache.get(s.studyUid);
+          const cached = !forceRefresh ? remotePdfHeadCache.get(s.studyUid) : null;
           if (cached && cached.expiresAt > now) {
             s.hasFinalPdf = cached.hasFinalPdf;
-          } else {
+          } else if (pacsSource === 'pacs_live') {
             pendingRemoteChecks.push(s);
           }
         }
@@ -593,7 +645,7 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
         const localClinical = inspectClinicalContentLocal(s);
         if (localClinical) {
           s._clinicalCheck = localClinical;
-        } else if (!s.isXray) {
+        } else if (!s.isXray && pacsSource === 'pacs_live') {
           pendingClinicalFetches.push(s);
         }
       } else {
@@ -621,7 +673,7 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
           for (let i = pendingRemoteChecks.length - 1; i >= 0; i--) {
             const s = pendingRemoteChecks[i];
             const dbDoc = dbMap.get(s.studyUid);
-            if (dbDoc && dbDoc.hasFinalPdf) {
+            if (!forceRefresh && dbDoc && dbDoc.hasFinalPdf) {
               s.hasFinalPdf = true;
               remotePdfHeadCache.set(s.studyUid, { hasFinalPdf: true, expiresAt: now + 5 * 60 * 1000 });
               pendingRemoteChecks.splice(i, 1);
@@ -636,7 +688,7 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
                 s.isFakePatient = true;
                 s.patientType = dbDoc.patientType || 'ZPATIENT';
               }
-              if (typeof dbDoc.clinicalContentValid === 'boolean') {
+              if (!forceRefresh && typeof dbDoc.clinicalContentValid === 'boolean') {
                 s._clinicalCheck = {
                   checked: true,
                   valid: dbDoc.clinicalContentValid,
@@ -704,8 +756,6 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
             s.hasTypedReport = chk.valid;
             s.clinicalCheckReason = chk.reason;
             s.clinicalPreview = chk.preview || '';
-          } else {
-            s.clinicalContentValid = !s.isXray;
           }
         }
       } else if (s.status === 'READ') {
@@ -728,10 +778,12 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
       isXrayStudyFn: isXrayStudy
     });
 
-    // Persist real PACS studies (not synthetic HIS items) to MongoDB asynchronously
-    upsertStudies(data.data).catch(err => {
-      console.warn('[MongoDB Ingest] Auto-save notice:', err.message);
-    });
+    // Persist real PACS studies (not synthetic HIS items) to MongoDB asynchronously when live
+    if (pacsSource === 'pacs_live') {
+      upsertStudies(data.data).catch(err => {
+        console.warn('[MongoDB Ingest] Auto-save notice:', err.message);
+      });
+    }
 
     let combined = [...data.data, ...hisPendingStudies];
     const zPatientTotal = combined.filter(s => s.isFakePatient || s.patientType === 'ZPATIENT').length;
@@ -781,7 +833,7 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
     }
     if (modality && String(modality).trim().toUpperCase() !== 'ALL') {
       const reqMod = String(modality).trim().toUpperCase();
-      resultData = resultData.filter(item => String(item.modality || '').trim().toUpperCase() === reqMod);
+      resultData = resultData.filter(item => matchesModalityServer(item.modality, reqMod));
     }
     if (search && String(search).trim() !== '') {
       const q = String(search).trim().toLowerCase();
@@ -789,6 +841,9 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
         (item.patientName || '').toLowerCase().includes(q) ||
         (item.patientId || '').toLowerCase().includes(q) ||
         (item.accessionNumber || '').toLowerCase().includes(q) ||
+        (item.hisReqNo || '').toLowerCase().includes(q) ||
+        (item.billNo || '').toLowerCase().includes(q) ||
+        (item.studyUid || '').toLowerCase().includes(q) ||
         (item.modality || '').toLowerCase().includes(q) ||
         (item.study || '').toLowerCase().includes(q) ||
         (item.referringPhysician || '').toLowerCase().includes(q) ||
@@ -798,6 +853,8 @@ app.get('/api/studies', optionalAuth, async (req, res) => {
 
     res.json({
       success: true,
+      source: pacsSource,
+      degradedWarning,
       data: resultData,
       hisSummary,
       stats: {
@@ -920,6 +977,8 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
   let localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
   let modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
   let localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+  let draftPdfPath = path.join(REPORT_DIR, `Draft_${safeStudy}.pdf`);
+  let draftDocPath = path.join(REPORT_DIR, `Draft_${safeStudy}.doc`);
 
   // Ensure DB record is loaded
   if (!studyDoc || !studyDoc.patientName) {
@@ -937,7 +996,7 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
         if (!studyDoc.patientName && safeStudy.includes('00')) {
           // Fuzzy fallback in case of slight consecutive zeros typo in UID
           try {
-            const regexStr = safeStudy.replace(/0+/g, '0+');
+            const regexStr = escapeRegExp(safeStudy).replace(/0+/g, '0+');
             const fuzzyDoc = await db.collection('studies').findOne({
               studyUid: { $regex: new RegExp(`^${regexStr}$`) }
             });
@@ -949,6 +1008,8 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
                 localPdfPath = path.join(REPORT_DIR, `Final_${safeStudy}.pdf`);
                 modernPdfPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.pdf`);
                 localDocPath = path.join(REPORT_DIR, `Final_${safeStudy}.doc`);
+                draftPdfPath = path.join(REPORT_DIR, `Draft_${safeStudy}.pdf`);
+                draftDocPath = path.join(REPORT_DIR, `Draft_${safeStudy}.doc`);
               }
             }
           } catch (_) { }
@@ -978,16 +1039,18 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
     return false;
   };
 
-  // 1. If Modern PDF already exists and is healthy (>2KB), return immediately
+  // 1. If Modern Final PDF already exists and has a Final source, return immediately
   if (fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 2000) {
     const isFinalSource = fs.existsSync(localPdfPath) || fs.existsSync(localDocPath) || studyStatusUpper === 'FINAL';
-    return {
-      localPdfPath: fs.existsSync(localPdfPath) ? localPdfPath : modernPdfPath,
-      modernPdfPath,
-      fileToServe: modernPdfPath,
-      isFinalSource,
-      studyDoc
-    };
+    if (isFinalSource) {
+      return {
+        localPdfPath: fs.existsSync(localPdfPath) ? localPdfPath : modernPdfPath,
+        modernPdfPath,
+        fileToServe: modernPdfPath,
+        isFinalSource: true,
+        studyDoc
+      };
+    }
   }
 
   // 2. If raw PDF exists locally, ensure Final_*.doc is also fetched if available for exact Word HTML body
@@ -1045,9 +1108,12 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
   ];
 
   let docDownloaded = false;
-  let isFinalSource = fs.existsSync(localDocPath) || studyStatusUpper === 'FINAL';
+  let isFinalSource = fs.existsSync(localDocPath);
+  let activeDocPath = localDocPath;
+  let activePdfPath = localPdfPath;
   if (fs.existsSync(localDocPath) && fs.statSync(localDocPath).size > 1000) {
     docDownloaded = true;
+    isFinalSource = true;
   } else {
     for (const dEntry of docUrls) {
       try {
@@ -1058,9 +1124,11 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
         if (res.ok) {
           const buf = Buffer.from(await res.arrayBuffer());
           if (buf.length > 500) {
-            await fsp.writeFile(localDocPath, buf);
-            docDownloaded = true;
             isFinalSource = dEntry.isFinal;
+            activeDocPath = isFinalSource ? localDocPath : draftDocPath;
+            activePdfPath = isFinalSource ? localPdfPath : draftPdfPath;
+            await fsp.writeFile(activeDocPath, buf);
+            docDownloaded = true;
             console.log(`[REPORT] Fetched remote PACS Word document for ${studyUid} from ${dEntry.url} (${buf.length} bytes, final=${isFinalSource})`);
             break;
           }
@@ -1069,7 +1137,7 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
     }
   }
 
-  // 5. If Word doc is available, convert it to PDF
+  // 5. If Word doc is available, convert it to PDF (keep Drafts separate from Final_* files)
   if (docDownloaded) {
     // Attempt conversion via soffice / libreoffice
     try {
@@ -1078,58 +1146,66 @@ async function ensureStudyPdf(studyUid, studyDoc = null) {
         const loProfile = path.join('/tmp', `lo_srv_${safeStudy}_${Date.now()}`);
         try {
           fs.mkdirSync(loProfile, { recursive: true });
-          console.log(`[REPORT] Converting Word doc ${localDocPath} to PDF via ${sofficeBin}...`);
-          execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${localDocPath}"`, { timeout: 20000 });
+          console.log(`[REPORT] Converting Word doc ${activeDocPath} to PDF via ${sofficeBin}...`);
+          execSync(`"${sofficeBin}" -env:UserInstallation="file://${loProfile}" --headless --convert-to pdf --outdir "${REPORT_DIR}" "${activeDocPath}"`, { timeout: 20000 });
         } finally {
           fs.rmSync(loProfile, { recursive: true, force: true });
         }
-        if (fs.existsSync(localPdfPath) && fs.statSync(localPdfPath).size > 1000) {
-          console.log(`[REPORT] Successfully converted Word doc to PDF: ${localPdfPath} (${fs.statSync(localPdfPath).size} bytes)`);
+        if (fs.existsSync(activePdfPath) && fs.statSync(activePdfPath).size > 1000) {
+          console.log(`[REPORT] Successfully converted Word doc to PDF: ${activePdfPath} (${fs.statSync(activePdfPath).size} bytes)`);
+
+          if (!isFinalSource) {
+            return { localPdfPath: activePdfPath, modernPdfPath: activePdfPath, fileToServe: activePdfPath, isFinalSource: false, studyDoc };
+          }
 
           try {
             const db = await connectDB().catch(() => null);
-            if (db && isFinalSource) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
+            if (db) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
           } catch (_) { }
 
           try {
             const modern = await renderModernPdf(studyUid, studyDoc);
             if (fs.existsSync(modern) && fs.statSync(modern).size > 1000) {
-              return { localPdfPath, modernPdfPath: modern, fileToServe: modern, isFinalSource, studyDoc };
+              return { localPdfPath, modernPdfPath: modern, fileToServe: modern, isFinalSource: true, studyDoc };
             }
           } catch (mErr) {
             console.warn(`[REPORT] Modern compile error from converted doc for ${studyUid}:`, mErr.message);
           }
-          return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, isFinalSource, studyDoc };
+          return { localPdfPath, modernPdfPath: localPdfPath, fileToServe: localPdfPath, isFinalSource: true, studyDoc };
         }
       }
     } catch (convErr) {
       console.warn(`[REPORT] soffice conversion failed for ${studyUid}:`, convErr.message);
     }
 
-    // Secondary fallback: antiword text extraction -> renderModernPdf
+    // Secondary fallback: antiword text extraction -> Chrome PDF
     try {
       if (fs.existsSync('/usr/bin/antiword')) {
-        console.log(`[REPORT] Extracting clinical text from ${localDocPath} via antiword...`);
-        const docText = execSync(`antiword "${localDocPath}"`, { timeout: 10000 }).toString('utf8');
+        console.log(`[REPORT] Extracting clinical text from ${activeDocPath} via antiword...`);
+        const docText = execSync(`antiword "${activeDocPath}"`, { timeout: 10000 }).toString('utf8');
         if (docText && docText.trim().length > 50) {
           const reportData = parseReportFromText(docText, docText, studyDoc);
           const htmlContent = await generateReportHtml(reportData, studyUid);
-          const modernHtmlPath = path.join(REPORT_DIR, `Modern_Final_${safeStudy}.html`);
-          await fsp.writeFile(modernHtmlPath, htmlContent, 'utf8');
+          const htmlOutPath = path.join(REPORT_DIR, `${isFinalSource ? 'Modern_Final' : 'Modern_Draft'}_${safeStudy}.html`);
+          const pdfOutPath = isFinalSource ? modernPdfPath : draftPdfPath;
+          await fsp.writeFile(htmlOutPath, htmlContent, 'utf8');
 
           const chromeBin = fs.existsSync('/usr/bin/google-chrome')
             ? '/usr/bin/google-chrome'
             : (fs.existsSync('/usr/bin/chromium-browser') ? '/usr/bin/chromium-browser' : (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : null));
           if (chromeBin) {
-            const printCmd = `"${chromeBin}" --headless=new --no-sandbox --disable-gpu --disable-software-rasterizer --print-to-pdf-no-header --print-to-pdf="${modernPdfPath}" "${modernHtmlPath}"`;
+            const printCmd = `"${chromeBin}" --headless=new --no-sandbox --disable-gpu --disable-software-rasterizer --print-to-pdf-no-header --print-to-pdf="${pdfOutPath}" "${htmlOutPath}"`;
             execSync(printCmd, { timeout: 15000 });
-            if (fs.existsSync(modernPdfPath) && fs.statSync(modernPdfPath).size > 1000) {
+            if (fs.existsSync(pdfOutPath) && fs.statSync(pdfOutPath).size > 1000) {
+              if (!isFinalSource) {
+                return { localPdfPath: pdfOutPath, modernPdfPath: pdfOutPath, fileToServe: pdfOutPath, isFinalSource: false, studyDoc };
+              }
               await fsp.copyFile(modernPdfPath, localPdfPath).catch(() => { });
               try {
                 const db = await connectDB().catch(() => null);
-                if (db && isFinalSource) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
+                if (db) await db.collection('studies').updateOne({ studyUid }, { $set: { hasFinalPdf: true, hasFinalDoc: true } });
               } catch (_) { }
-              return { localPdfPath, modernPdfPath: modernPdfPath, fileToServe: modernPdfPath, isFinalSource, studyDoc };
+              return { localPdfPath, modernPdfPath: modernPdfPath, fileToServe: modernPdfPath, isFinalSource: true, studyDoc };
             }
           }
         }
@@ -1182,21 +1258,38 @@ app.get('/api/report/:studyUid/check', async (req, res) => {
 
     const downloadFilename = formatReportFilename(patientName, patientId, studyUid);
 
-    // 1. If valid PDF is verified (either cached or auto-converted)
+    // 1. If valid PDF is verified (distinguish official Final vs Draft preview)
     if (pdfResult && pdfResult.fileToServe && fs.existsSync(pdfResult.fileToServe)) {
+      const isOfficialFinal = pdfResult.isFinalSource !== false;
+      if (isOfficialFinal) {
+        return res.json({
+          available: true,
+          hasFinalPdf: true,
+          isCompleted: true,
+          type: 'pdf',
+          filename: `Final_${safeStudy}.pdf`,
+          downloadFilename,
+          patientName,
+          patientId,
+          status: 'COMPLETED',
+          whatsappAllowed: true,
+          url: `/api/report/${studyUid}`,
+          message: 'Official Final PDF report verified and ready for delivery.'
+        });
+      }
       return res.json({
         available: true,
-        hasFinalPdf: true,
-        isCompleted: true,
+        hasFinalPdf: false,
+        isCompleted: false,
         type: 'pdf',
-        filename: `Final_${safeStudy}.pdf`,
+        filename: path.basename(pdfResult.fileToServe),
         downloadFilename,
         patientName,
         patientId,
-        status: 'COMPLETED',
-        whatsappAllowed: true,
+        status: 'DRAFT_DOC',
+        whatsappAllowed: false,
         url: `/api/report/${studyUid}`,
-        message: 'Official Final PDF report verified and ready for delivery.'
+        message: 'Report is NOT COMPLETED: Only a preliminary draft is available. WhatsApp sending is locked until Final sign-off.'
       });
     }
 
@@ -1340,7 +1433,7 @@ app.get('/api/report/:studyUid', requireAuth('canViewReports'), async (req, res)
 
         if (!studyDoc.patientName && safeStudy.includes('00')) {
           try {
-            const regexStr = safeStudy.replace(/0+/g, '0+');
+            const regexStr = escapeRegExp(safeStudy).replace(/0+/g, '0+');
             const fuzzyDoc = await db.collection('studies').findOne({
               studyUid: { $regex: new RegExp(`^${regexStr}$`) }
             });
@@ -1644,7 +1737,7 @@ app.get('/reports/study/:studyUid/:filename', async (req, res) => {
         if (!studyDoc.patientName && safeStudy.includes('00')) {
           // Fuzzy fallback in case of slight consecutive zeros typo in UID
           try {
-            const regexStr = safeStudy.replace(/0+/g, '0+');
+            const regexStr = escapeRegExp(safeStudy).replace(/0+/g, '0+');
             const fuzzyDoc = await db.collection('studies').findOne({
               studyUid: { $regex: new RegExp(`^${regexStr}$`) }
             });
@@ -2437,7 +2530,7 @@ async function backfillPastWhatsAppLogs() {
         studyUid: '360024',
         patientId: '4867768',
         patientName: 'RAJU 55/M',
-        study: 'NECK (CR)',
+        studyName: 'NECK (CR)',
         modality: 'CR',
         studyDate: '2026-10-28',
         phone: '7200504251',
@@ -2672,6 +2765,112 @@ app.post('/api/admin/reports/update-yesterday', requireAuth('canViewReports'), a
   }
 });
 
+async function runAndPersistDicomCheck(db, studyUid, patientName, patientId, options = {}) {
+  const check = await verifyStudyDicomIntegrity(studyUid, patientName || '', patientId || '', options);
+  if (db && studyUid && check) {
+    db.collection('studies').updateOne(
+      { studyUid },
+      {
+        $set: {
+          dicomIntegrity: {
+            status: check.status,
+            valid: check.valid,
+            reason: check.reason,
+            seriesCount: check.seriesCount,
+            probedFiles: check.probedFiles,
+            clusters: check.clusters,
+            checkedAt: new Date()
+          }
+        }
+      }
+    ).catch(() => {});
+  }
+  return check;
+}
+
+async function runAndPersistReportIdentityCheck(db, studyUid, patientName, patientId, studyDoc = null) {
+  const safeStudy = String(studyUid || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const check = await verifyStudyReportIdentity(studyUid, patientName || '', patientId || '', {
+    reportDir: REPORT_DIR
+  });
+
+  if (check.replacedFromMatchedSource) {
+    try {
+      await renderModernPdf(studyUid, studyDoc || { patientName, patientId }, true);
+      const recheck = validateFinalClinicalContent(studyUid);
+      if (!recheck.valid) {
+        return {
+          valid: false,
+          status: 'MATCHED_DOC_EMPTY_BODY',
+          reason: `Matched alternate report body is empty/stub (${recheck.reason})`,
+          docName: check.docName,
+          docPid: check.docPid
+        };
+      }
+    } catch (e) {
+      return {
+        valid: false,
+        status: 'MATCHED_DOC_RENDER_ERROR',
+        reason: e.message
+      };
+    }
+  }
+
+  if (db && studyUid && check) {
+    db.collection('studies').updateOne(
+      { studyUid },
+      {
+        $set: {
+          reportIdentity: {
+            status: check.status,
+            valid: check.valid,
+            reason: check.reason,
+            docName: check.docName || '',
+            docPid: check.docPid || '',
+            matchedFile: check.matchedFile || '',
+            safeStudy,
+            checkedAt: new Date()
+          }
+        }
+      }
+    ).catch(() => {});
+  }
+  return check;
+}
+
+// Admin Diagnostic: Check Final .doc/.pdf patient Name & UHID against PACS study metadata
+app.get('/api/admin/report-identity/:studyUid', requireAuth('canViewReports'), async (req, res) => {
+  try {
+    const { studyUid } = req.params;
+    const db = await connectDB().catch(() => null);
+    const study = db ? await db.collection('studies').findOne({ studyUid }) : null;
+    await ensureStudyPdf(studyUid, study).catch(() => null);
+    const pName = req.query.patientName || study?.patientName || '';
+    const pId = req.query.patientId || study?.patientId || '';
+    const result = await runAndPersistReportIdentityCheck(db, studyUid, pName, pId, study);
+    res.json({ success: true, studyUid, expectedPatientName: pName, expectedPatientId: pId, ...result });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Admin Diagnostic: Check DICOM .dic folder integrity against PACS study metadata
+app.get('/api/admin/dicom-integrity/:studyUid', requireAuth('canViewReports'), async (req, res) => {
+  try {
+    const { studyUid } = req.params;
+    const db = await connectDB().catch(() => null);
+    const study = db ? await db.collection('studies').findOne({ studyUid }) : null;
+    const pName = req.query.patientName || study?.patientName || '';
+    const pId = req.query.patientId || study?.patientId || '';
+    const result = await runAndPersistDicomCheck(db, studyUid, pName, pId, {
+      bypassCache: req.query.fresh === '1'
+    });
+    res.json({ success: true, studyUid, expectedPatientName: pName, expectedPatientId: pId, ...result });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Admin Test Send (Dispatches real patient Final PDF report to Fixed Test Number)
 app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
   try {
@@ -2760,12 +2959,25 @@ app.post('/api/admin/whatsapp-test-send', requireAuth(), async (req, res) => {
       });
     }
 
-    const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || studyUid);
+    const effectiveUid = pdfResult.studyDoc?.studyUid || studyUid;
+    const contentCheck = validateFinalClinicalContent(effectiveUid);
     if (!contentCheck.valid && req.body?.force !== true) {
       return res.status(422).json({
         success: false,
         isEmptyOrStub: true,
         error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) has an empty or stub Final doc (${contentCheck.reason}: "${contentCheck.preview || ''}"). WhatsApp test send blocked.`
+      });
+    }
+
+    const reportIdCheck = await runAndPersistReportIdentityCheck(db, effectiveUid, study.patientName, study.patientId, pdfResult.studyDoc || study);
+    if (!reportIdCheck.valid && req.body?.force !== true) {
+      return res.status(422).json({
+        success: false,
+        isReportIdentityMismatch: true,
+        reportIdentityStatus: reportIdCheck.status,
+        docName: reportIdCheck.docName,
+        docPid: reportIdCheck.docPid,
+        error: `Patient ID "${targetPatientId}" (Study: ${studyUid}) report identity mismatch (${reportIdCheck.status}): ${reportIdCheck.reason}. WhatsApp test send blocked.`
       });
     }
 
@@ -2926,8 +3138,18 @@ app.post('/api/admin/all-settings', requireAuth('canManageUsers'), async (req, r
 // 3. Live System Telemetry & Diagnostics
 app.get('/api/admin/diagnostics', requireAuth('canManageUsers'), async (req, res) => {
   try {
-    const minioStats = await getMinioStats().catch(() => ({}));
-    const diagnostics = await settingsManager.getSystemDiagnostics({ minioStats });
+    const [minioStats, reportBytes, thumbBytes, localDicomBytes] = await Promise.all([
+      getMinioStats().catch(() => ({})),
+      getDirSize(REPORT_DIR).catch(() => 0),
+      getDirSize(THUMB_DIR).catch(() => 0),
+      getDirSize(DICOM_DIR).catch(() => 0)
+    ]);
+    const diagnostics = await settingsManager.getSystemDiagnostics({
+      minioStats,
+      reportBytes,
+      thumbBytes,
+      localDicomBytes
+    });
     res.json(diagnostics);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -2954,8 +3176,8 @@ app.post('/api/admin/actions', requireAuth('canManageUsers'), async (req, res) =
     const username = req.user?.username || 'admin';
 
     if (action === 'sync_pacs') {
-      const dFrom = payload?.from || new Date(Date.now() - 10 * 86400000).toISOString().split('T')[0];
-      const dTo = payload?.to || new Date().toISOString().split('T')[0];
+      const dFrom = payload?.from || getIstYmdOffsetServer(-10);
+      const dTo = payload?.to || getTodayIstYmdServer();
 
       const targetUrl = `${PACS_HOST}/api_pacs.asp?from=${encodeURIComponent(dFrom)}&to=${encodeURIComponent(dTo)}&limit=5000`;
       const pResp = await fetch(targetUrl);
@@ -3233,12 +3455,31 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
       });
     }
 
-    const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || studyUid);
+    const effectiveUid = pdfResult.studyDoc?.studyUid || studyUid;
+    const contentCheck = validateFinalClinicalContent(effectiveUid);
     if (!contentCheck.valid && req.body?.force !== true) {
       return res.status(422).json({
         success: false,
         isEmptyOrStub: true,
         error: `Dispatch blocked: Report contains empty or placeholder text only (${contentCheck.reason}${contentCheck.preview ? `: "${contentCheck.preview}"` : ''}).`
+      });
+    }
+
+    const reportIdCheck = await runAndPersistReportIdentityCheck(
+      db,
+      effectiveUid,
+      patientName || studyDoc?.patientName,
+      patientId || studyDoc?.patientId,
+      pdfResult.studyDoc || studyDoc
+    );
+    if (!reportIdCheck.valid && req.body?.force !== true) {
+      return res.status(422).json({
+        success: false,
+        isReportIdentityMismatch: true,
+        reportIdentityStatus: reportIdCheck.status,
+        docName: reportIdCheck.docName,
+        docPid: reportIdCheck.docPid,
+        error: `Dispatch blocked (${reportIdCheck.status}): ${reportIdCheck.reason}`
       });
     }
 
@@ -3344,6 +3585,30 @@ app.post('/api/report/:studyUid/send-whatsapp', requireAuth('canViewReports'), a
 // WhatsApp Delivery Monitor & Tracking APIs
 // ==========================================
 
+async function recordRetryBlocked(db, logDoc, triggeredBy, errMsg) {
+  await db.collection('whatsapp_logs').updateOne(
+    { _id: logDoc._id },
+    {
+      $set: {
+        lastRetryAt: new Date(),
+        status: 'FAILED',
+        lastError: errMsg,
+        statusDetails: errMsg
+      },
+      $inc: { retryCount: 1 },
+      $push: {
+        retryHistory: {
+          at: new Date(),
+          triggeredBy,
+          success: false,
+          error: errMsg
+        }
+      }
+    }
+  );
+  return { success: false, error: errMsg };
+}
+
 // Core retry execution function shared across manual, bulk, and automated background jobs
 async function retryWhatsAppDispatchCore(db, logDoc, triggeredBy = 'system') {
   try {
@@ -3412,30 +3677,31 @@ async function retryWhatsAppDispatchCore(db, logDoc, triggeredBy = 'system') {
       return { success: false, error: errMsg };
     }
 
-    const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || studyUid);
+    const effectiveUid = pdfResult.studyDoc?.studyUid || studyUid;
+    const contentCheck = validateFinalClinicalContent(effectiveUid);
     if (!contentCheck.valid && !logDoc.force) {
-      const errMsg = `Retry blocked: Report body is empty or placeholder stub (${contentCheck.reason}).`;
-      await db.collection('whatsapp_logs').updateOne(
-        { _id: logDoc._id },
-        {
-          $set: {
-            lastRetryAt: new Date(),
-            status: 'FAILED',
-            lastError: errMsg,
-            statusDetails: errMsg
-          },
-          $inc: { retryCount: 1 },
-          $push: {
-            retryHistory: {
-              at: new Date(),
-              triggeredBy,
-              success: false,
-              error: errMsg
-            }
-          }
-        }
+      return await recordRetryBlocked(
+        db,
+        logDoc,
+        triggeredBy,
+        `Retry blocked: Report body is empty or placeholder stub (${contentCheck.reason}).`
       );
-      return { success: false, error: errMsg };
+    }
+
+    const reportIdCheck = await runAndPersistReportIdentityCheck(
+      db,
+      effectiveUid,
+      patientName || studyDoc?.patientName,
+      patientId || studyDoc?.patientId,
+      pdfResult.studyDoc || studyDoc
+    );
+    if (!reportIdCheck.valid && !logDoc.force) {
+      return await recordRetryBlocked(
+        db,
+        logDoc,
+        triggeredBy,
+        `Retry blocked (${reportIdCheck.status}): ${reportIdCheck.reason}`
+      );
     }
 
     const reportPdfUrl = await getPublicReportPdfUrl(studyUid, null, patientId);
@@ -3723,7 +3989,8 @@ async function runAutoSendFinalizedWorker() {
         continue;
       }
 
-      const contentCheck = validateFinalClinicalContent(pdfResult.studyDoc?.studyUid || study.studyUid);
+      const effectiveUid = pdfResult.studyDoc?.studyUid || study.studyUid;
+      const contentCheck = validateFinalClinicalContent(effectiveUid);
       if (!contentCheck.valid) {
         console.log(`[Auto-Send Worker] Skipping study ${study.studyUid}: Empty/stub report (${contentCheck.reason}: "${contentCheck.preview || ''}")`);
         await db.collection('studies').updateOne(
@@ -3733,6 +4000,22 @@ async function runAutoSendFinalizedWorker() {
               autoSendSkipped: true,
               autoSendSkipReason: 'EMPTY_OR_STUB_DOC',
               autoSendSkipDetails: `${contentCheck.reason}: ${contentCheck.preview || 'no clinical body'}`
+            }
+          }
+        );
+        continue;
+      }
+
+      const reportIdCheck = await runAndPersistReportIdentityCheck(db, effectiveUid, study.patientName, study.patientId, pdfResult.studyDoc || study);
+      if (!reportIdCheck.valid) {
+        console.warn(`[Auto-Send Worker] BLOCKED study ${study.studyUid} due to ${reportIdCheck.status}: ${reportIdCheck.reason}`);
+        await db.collection('studies').updateOne(
+          { studyUid: study.studyUid },
+          {
+            $set: {
+              autoSendSkipped: true,
+              autoSendSkipReason: reportIdCheck.status,
+              autoSendSkipDetails: reportIdCheck.reason
             }
           }
         );
@@ -3975,9 +4258,12 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
         const startStr = new Date(Date.now() + IST_OFFSET_MS - 365 * 86400000).toISOString().split('T')[0];
         query.dispatchedAt = { $gte: parseIstDayBounds(startStr).start };
       } else if (dateRange === 'custom' || startDate || endDate) {
+        let sBounds = parseIstDayBounds(startDate);
+        let eBounds = parseIstDayBounds(endDate);
+        if (sBounds && eBounds && sBounds.start > eBounds.end) {
+          [sBounds, eBounds] = [eBounds, sBounds];
+        }
         const dateFilter = {};
-        const sBounds = parseIstDayBounds(startDate);
-        const eBounds = parseIstDayBounds(endDate);
         if (sBounds) dateFilter.$gte = sBounds.start;
         if (eBounds) dateFilter.$lte = eBounds.end;
         if (Object.keys(dateFilter).length > 0) {
@@ -3985,9 +4271,12 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
         }
       }
     } else if (startDate || endDate) {
+      let sBounds = parseIstDayBounds(startDate);
+      let eBounds = parseIstDayBounds(endDate);
+      if (sBounds && eBounds && sBounds.start > eBounds.end) {
+        [sBounds, eBounds] = [eBounds, sBounds];
+      }
       const dateFilter = {};
-      const sBounds = parseIstDayBounds(startDate);
-      const eBounds = parseIstDayBounds(endDate);
       if (sBounds) dateFilter.$gte = sBounds.start;
       if (eBounds) dateFilter.$lte = eBounds.end;
       if (Object.keys(dateFilter).length > 0) {
@@ -4132,9 +4421,10 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
       else if (st === 'DELIVERED') modalityMap[mod].delivered++;
       else if (st === 'FAILED') modalityMap[mod].failed++;
 
-      // Timeline by day
+      // Timeline by day & hour in IST (+05:30)
       const d = item.dispatchedAt ? new Date(item.dispatchedAt) : new Date();
-      const dayKey = d.toISOString().split('T')[0];
+      const istDate = new Date(d.getTime() + IST_OFFSET_MS);
+      const dayKey = istDate.toISOString().split('T')[0];
       if (!timelineMap[dayKey]) {
         timelineMap[dayKey] = { date: dayKey, total: 0, sent: 0, delivered: 0, read: 0, failed: 0 };
       }
@@ -4144,8 +4434,8 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
       else if (st === 'FAILED') timelineMap[dayKey].failed++;
       else timelineMap[dayKey].sent++;
 
-      // Hour
-      const hr = d.getHours();
+      // Hour (IST)
+      const hr = istDate.getUTCHours();
       if (hr >= 0 && hr < 24) hourlyDistribution[hr]++;
 
       // Latency calculation (dispatchedAt to readAt)
@@ -4179,7 +4469,7 @@ app.get('/api/whatsapp/logs', requireAuth(), async (req, res) => {
     const totalPatients = patientMap.size;
     const totalTests = totalMatching;
     const successfulDelivery = deliveredCount + readCount;
-    const deliveryRate = totalMatching > 0 ? Math.round((successfulDelivery / totalMatching) * 100) : 100;
+    const deliveryRate = totalMatching > 0 ? Math.round((successfulDelivery / totalMatching) * 100) : 0;
     const readRate = totalMatching > 0 ? Math.round((readCount / totalMatching) * 100) : 0;
 
     // Generate patient list with overall status and test groupings

@@ -316,7 +316,7 @@ async function getSystemDiagnostics(extraContext = {}) {
       mongoStatus.connected = true;
       mongoStatus.online = true;
 
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().split('T')[0];
       const [studiesCount, reportsCount, patientsCount, usersCount, todayCount] = await Promise.all([
         db.collection('studies').estimatedDocumentCount().catch(() => 0),
         db.collection('reports').estimatedDocumentCount().catch(() => 0),
@@ -386,17 +386,21 @@ async function getSystemDiagnostics(extraContext = {}) {
   // 6. Storage Quota Calculations
   const maxCapGb = parseFloat(settings.storage?.maxCacheGb) || 100;
   const minioMb = (minioStatus.totalBytes || 0) / (1024 * 1024);
-  const totalUsedMb = minioMb; // reports & thumbs if available
+  const reportsMb = (extraContext.reportBytes || 0) / (1024 * 1024);
+  const thumbsMb = (extraContext.thumbBytes || 0) / (1024 * 1024);
+  const localDicomMb = (extraContext.localDicomBytes || 0) / (1024 * 1024);
+  const totalUsedMb = minioMb + reportsMb + thumbsMb + localDicomMb;
   const totalUsedGb = totalUsedMb / 1024;
-  const utilPct = maxCapGb > 0 ? Math.round((totalUsedGb / maxCapGb) * 100) : 0;
+  const utilPct = maxCapGb > 0 ? Math.min(100, Math.round((totalUsedGb / maxCapGb) * 100)) : 0;
 
   const storageStatus = {
     maxCapGb,
     totalUsedGb,
     utilizationPercent: utilPct,
     minioUsedMb: minioMb,
-    reportsUsedMb: 0,
-    thumbsUsedMb: 0
+    reportsUsedMb: reportsMb,
+    thumbsUsedMb: thumbsMb,
+    localDicomUsedMb: localDicomMb
   };
 
   return {
