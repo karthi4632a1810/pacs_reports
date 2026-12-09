@@ -5061,7 +5061,7 @@ input:focus, select:focus, textarea:focus {
     min-width: 132px;
     min-height: 48px;
     padding: 13px 16px;
-    gap: 8px;
+    gap: 14px;
     border-radius: 14px;
     border-left: none;
     box-shadow: none;
@@ -5073,7 +5073,8 @@ input:focus, select:focus, textarea:focus {
   }
 
   .app-nav-tab .nav-label {
-    padding: 0 0 0 4px;
+    /* Right padding keeps the count pill clear of the last letter. */
+    padding: 0 5px 0 4px;
   }
 
   .app-nav-tab .icon {
