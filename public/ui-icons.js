@@ -134,7 +134,10 @@
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
       acceptNode: node => node.parentElement?.closest(skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });
-    for (const text of [...walker]) {
+    // TreeWalker is not iterable in Chrome, so collect the text nodes first.
+    const textNodes = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) textNodes.push(node);
+    for (const text of textNodes) {
       if (text.nodeType !== Node.TEXT_NODE) continue;
       const value = text.data;
       const matches = [...value.matchAll(tokens)].filter(match => {
