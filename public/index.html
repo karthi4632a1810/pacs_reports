@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="chart.umd.min.js"></script>
+  <script src="ui-icons.js" defer></script>
   <script>
     /* Immediate FOUC Prevention - Default is Premium Light Theme */
     (function() {
@@ -4480,6 +4481,812 @@
       th, td { padding: 10px 12px; }
       .auth-login-card { padding: 22px 18px; border-radius: 18px; }
     }
+    /* ===================== Premium icon system (local SVG, no CDN) ===================== */
+    .ui-icon {
+      width: 1em;
+      height: 1em;
+      display: inline-block;
+      flex: none;
+      vertical-align: -0.145em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      overflow: visible;
+      transition: transform 140ms ease, opacity 140ms ease;
+    }
+
+    .ui-icon .ui-icon-tone {
+      fill: currentColor;
+      fill-opacity: 0.16;
+      stroke: none;
+    }
+
+    i[data-icon] {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-style: normal;
+      line-height: 1;
+      flex: none;
+      vertical-align: -0.145em;
+    }
+
+    .auth-input-icon.ui-icon,
+    .auth-input-icon .ui-icon {
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn-icon .ui-icon {
+      width: 16px;
+      height: 16px;
+    }
+
+    .kpi-icon .ui-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .admin-header-icon .ui-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    .nav-icon-shift:hover .icon > .ui-icon,
+    .app-nav-tab:hover .icon > .ui-icon {
+      transform: translateY(-1px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ui-icon { transition: none; }
+    }
+
+    /* ========================================================
+   2026 VISUAL REFRESH - aurora mesh, glass bento surfaces,
+   glow-based hierarchy, hairline separation (no hard boxes)
+   ======================================================== */
+:root, [data-theme="light"], [data-theme="dark"] {
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --glass-blur: blur(26px) saturate(150%);
+}
+[data-theme="light"] {
+  --bg-primary: #eef2f9;
+  --bg-card: rgba(255, 255, 255, 0.66);
+  --bg-card-hover: rgba(255, 255, 255, 0.85);
+  --bg-input: rgba(255, 255, 255, 0.8);
+  --bg-th: transparent;
+  --border-color: rgba(148, 163, 184, 0.14);
+  --border-subtle: rgba(148, 163, 184, 0.1);
+  --shadow-sm: 0 2px 6px -2px rgba(15, 23, 42, 0.06), 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+  --shadow-md: 0 4px 10px -4px rgba(15, 23, 42, 0.08), 0 24px 48px -24px rgba(15, 23, 42, 0.22);
+  --shadow-lg: 0 8px 20px -8px rgba(15, 23, 42, 0.12), 0 40px 80px -32px rgba(15, 23, 42, 0.3);
+}
+[data-theme="dark"] {
+  --bg-primary: #05070f;
+  --bg-secondary: rgba(13, 19, 34, 0.6);
+  --bg-card: rgba(15, 21, 38, 0.55);
+  --bg-card-hover: rgba(23, 31, 52, 0.7);
+  --bg-card-active: rgba(31, 42, 68, 0.8);
+  --bg-hover: rgba(30, 41, 59, 0.45);
+  --bg-input: rgba(8, 12, 24, 0.5);
+  --bg-th: transparent;
+  --border-color: rgba(148, 163, 184, 0.11);
+  --border-subtle: rgba(148, 163, 184, 0.07);
+  --shadow-sm: 0 2px 8px rgba(2, 6, 16, 0.35), 0 16px 40px -24px rgba(2, 6, 16, 0.6);
+  --shadow-md: 0 6px 16px -6px rgba(2, 6, 16, 0.45), 0 32px 64px -28px rgba(2, 6, 16, 0.7);
+  --shadow-lg: 0 12px 28px -10px rgba(2, 6, 16, 0.55), 0 48px 96px -36px rgba(2, 6, 16, 0.8);
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--bg-primary);
+  background-image:
+    radial-gradient(42% 34% at 12% 0%, rgba(6, 182, 212, 0.14) 0%, transparent 70%),
+    radial-gradient(38% 30% at 88% 4%, rgba(99, 102, 241, 0.13) 0%, transparent 70%),
+    radial-gradient(30% 26% at 55% 100%, rgba(168, 85, 247, 0.1) 0%, transparent 70%),
+    radial-gradient(26% 22% at 78% 72%, rgba(16, 185, 129, 0.07) 0%, transparent 70%);
+  background-attachment: fixed;
+}
+body[data-theme="dark"] {
+  background-image:
+    radial-gradient(44% 36% at 10% -4%, rgba(14, 165, 233, 0.17) 0%, transparent 70%),
+    radial-gradient(36% 30% at 90% 2%, rgba(79, 70, 229, 0.16) 0%, transparent 70%),
+    radial-gradient(30% 28% at 52% 104%, rgba(147, 51, 234, 0.13) 0%, transparent 70%),
+    radial-gradient(24% 20% at 80% 68%, rgba(20, 184, 166, 0.08) 0%, transparent 70%);
+}
+[data-theme] .app-top-header {
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: none;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+}
+[data-theme] .app-nav-tabs {
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+}
+.app-nav-tab { border-radius: 13px; }
+.app-nav-tab.active,
+[data-theme="dark"] .app-nav-tab.active,
+.app-nav-tab.active:not(:first-of-type),
+[data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  text-shadow: none;
+}
+[data-theme] .kpi-card {
+  border: none;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 42%),
+    var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+  padding: 20px 22px 18px;
+}
+[data-theme] .kpi-card::before {
+  top: auto;
+  height: auto;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(130px 90px at 88% -8%, var(--halo, transparent) 0%, transparent 70%);
+  transition: opacity 0.35s ease;
+}
+.kpi-card:hover::before, .kpi-card.active::before { opacity: 1; }
+.kpi-total::before { --halo: rgba(6, 182, 212, 0.35); }
+.kpi-his-pending::before { --halo: rgba(139, 92, 246, 0.4); }
+.kpi-new::before { --halo: rgba(245, 158, 11, 0.4); }
+.kpi-read::before { --halo: rgba(59, 130, 246, 0.4); }
+.kpi-stub::before { --halo: rgba(239, 68, 68, 0.4); }
+.kpi-final::before { --halo: rgba(16, 185, 129, 0.4); }
+[data-theme] .kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: inset 0 0 0 1px var(--border-accent), var(--shadow-md);
+}
+[data-theme] .kpi-card.active {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-accent), 0 0 0 4px rgba(14, 165, 233, 0.1), var(--shadow-md);
+}
+[data-theme] .kpi-icon {
+  border-radius: 13px;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 20px -8px var(--glow, rgba(15, 23, 42, 0.45));
+}
+[data-theme] .kpi-total .kpi-icon { --glow: rgba(6, 182, 212, 0.55); background: linear-gradient(135deg, #06b6d4, #2563eb); }
+[data-theme] .kpi-his-pending .kpi-icon { --glow: rgba(139, 92, 246, 0.55); background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+[data-theme] .kpi-new .kpi-icon { --glow: rgba(245, 158, 11, 0.55); background: linear-gradient(135deg, #f59e0b, #ea580c); }
+[data-theme] .kpi-read .kpi-icon { --glow: rgba(59, 130, 246, 0.55); background: linear-gradient(135deg, #0ea5e9, #3b82f6); }
+[data-theme] .kpi-stub .kpi-icon { --glow: rgba(239, 68, 68, 0.55); background: linear-gradient(135deg, #ef4444, #f97316); }
+[data-theme] .kpi-final .kpi-icon { --glow: rgba(16, 185, 129, 0.55); background: linear-gradient(135deg, #10b981, #059669); }
+.kpi-value { font-size: 40px; font-weight: 800; letter-spacing: -2px; text-shadow: 0 6px 28px rgba(15, 23, 42, 0.16); }
+[data-theme="dark"] .kpi-value { text-shadow: 0 0 26px var(--halo, transparent), 0 2px 12px rgba(2, 6, 16, 0.6); }
+.kpi-label { letter-spacing: 0.12em; }
+[data-theme] .modality-pills-bar {
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+}
+.modality-chip { border: none; background: transparent; box-shadow: none; padding: 6px 14px; }
+.modality-chip:hover { background: rgba(14, 165, 233, 0.1); color: var(--accent-cyan); }
+.modality-chip.active,
+[data-theme="dark"] .modality-chip.active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+}
+.modality-chip.active .modality-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+[data-theme] .filter-panel { border: none; box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm); }
+.preset-btn { border-radius: var(--radius-full); padding: 7px 16px; }
+.preset-btn.active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+}
+[data-theme] .date-input-wrap { border-radius: var(--radius-full); border: none; box-shadow: inset 0 0 0 1px var(--border-color); }
+[data-theme] .status-tab-group { border: none; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--border-color); }
+.status-tab { border-radius: var(--radius-full); }
+.status-tab.active { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14); }
+.btn { border-radius: var(--radius-full); }
+[data-theme] .btn-primary {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border: none;
+  box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+[data-theme] .btn-primary:hover {
+  background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 100%);
+  box-shadow: 0 10px 26px -8px rgba(56, 189, 248, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+[data-theme] .btn-secondary {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--border-color);
+}
+[data-theme] .btn-secondary:hover {
+  background: var(--bg-card-hover);
+  box-shadow: inset 0 0 0 1px var(--border-accent);
+}
+[data-theme] .table-container {
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+  background: var(--bg-card);
+}
+[data-theme] .table-header-bar { border-bottom: 1px solid var(--border-subtle); background: transparent; }
+th {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  color: var(--text-dim);
+}
+td { border-bottom: 1px solid var(--border-subtle); }
+tr:hover td { background: var(--bg-hover); }
+[data-theme] .modal-overlay {
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  background: rgba(4, 8, 18, 0.45);
+}
+[data-theme] .modal-card {
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-lg);
+}
+[data-theme] .modal-header, [data-theme] .modal-footer { background: transparent; }
+[data-theme] .modal-header { border-bottom: 1px solid var(--border-subtle); }
+[data-theme] .modal-footer { border-top: 1px solid var(--border-subtle); }
+[data-theme] .admin-card,
+[data-theme] .analytics-card {
+  border: none;
+  border-radius: 18px;
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+}
+[data-theme] .admin-card-title { border-bottom: 1px solid var(--border-subtle); }
+input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+  border-radius: var(--radius-md);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(14, 165, 233, 0.55);
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.12);
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: rgba(148, 163, 184, 0.28);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+.wm-view-tab, .wm-filter-pill { border-radius: var(--radius-full); }
+.wm-view-tab.active,
+.wm-filter-pill.active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+}
+[data-theme] .wm-date-pill {
+  border: none;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--border-color);
+}
+.wm-date-pill.active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+}
+.wm-settings-tab-btn { border-bottom: none; border-radius: var(--radius-full); padding: 8px 16px; }
+.wm-settings-tab-btn.active {
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+}
+[data-theme] .admin-nav-bar {
+  border-bottom: none;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+  margin-bottom: 22px;
+}
+[data-theme] .admin-nav-tab {
+  border-radius: var(--radius-full);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  min-height: 38px;
+}
+[data-theme] .admin-nav-tab:hover { background: var(--bg-hover); }
+.admin-nav-tab.active,
+[data-theme="dark"] .admin-nav-tab.active {
+  color: #fff;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  border: none;
+  box-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+[data-theme] .wm-patient-group-card {
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--border-color), var(--shadow-sm);
+}
+[data-theme] .wm-patient-group-card:hover {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-accent), var(--shadow-md);
+}
+.demo-role-card, .switch-role-item { transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; }
+.demo-role-card:hover, .switch-role-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.perm-item { border-radius: var(--radius-sm); }
+
+  /* ============================================================
+     ✨ PREMIUM UI REFRESH (v3)
+     - one shared glass recipe across every screen and panel
+     - roomier menus, dropdowns and nav docks
+     - darker, contrast-safe light theme (no washed-out white)
+     - near-black dark canvas: hsl(0 0% 2% / 1)
+     - palette stays on the stock brand accents
+     ============================================================ */
+
+  /* ---- Tokens: deeper light surfaces, black-tinted dark canvas ---- */
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg-primary: #e4e9f2;
+    --bg-secondary: rgba(255, 255, 255, 0.88);
+    --bg-card: rgba(255, 255, 255, 0.76);
+    --bg-card-hover: rgba(255, 255, 255, 0.94);
+    --bg-card-active: rgba(233, 238, 247, 0.96);
+    --bg-hover: rgba(219, 226, 238, 0.7);
+    --bg-input: rgba(255, 255, 255, 0.9);
+    --bg-th: rgba(240, 244, 250, 0.86);
+    --border-color: rgba(15, 23, 42, 0.13);
+    --border-subtle: rgba(15, 23, 42, 0.08);
+    --border-accent: rgba(2, 132, 199, 0.45);
+    --text-main: #0a1320;
+    --text-muted: #3a4759;
+    --text-dim: #55637a;
+    --primary: #0369a1;
+    --accent-cyan: #0369a1;
+    --accent-blue: #1d4ed8;
+    --accent-indigo: #4338ca;
+    --accent-emerald: #047857;
+    --accent-amber: #b45309;
+    --accent-rose: #be123c;
+    --accent-purple: #6d28d9;
+    --glass-blur: blur(22px) saturate(165%);
+    --glass-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(247, 249, 253, 0.76) 100%);
+    --glass-edge: inset 0 0 0 1px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-sm: 0 2px 6px -2px rgba(15, 23, 42, 0.1), 0 14px 34px -20px rgba(15, 23, 42, 0.28);
+    --shadow-md: 0 6px 14px -6px rgba(15, 23, 42, 0.14), 0 28px 56px -26px rgba(15, 23, 42, 0.3);
+    --shadow-lg: 0 12px 28px -10px rgba(15, 23, 42, 0.18), 0 44px 88px -34px rgba(15, 23, 42, 0.36);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg-primary: hsl(0 0% 2% / 1);
+    --bg-secondary: rgba(255, 255, 255, 0.05);
+    --bg-card: rgba(255, 255, 255, 0.055);
+    --bg-card-hover: rgba(255, 255, 255, 0.09);
+    --bg-card-active: rgba(255, 255, 255, 0.115);
+    --bg-hover: rgba(255, 255, 255, 0.065);
+    --bg-input: rgba(255, 255, 255, 0.05);
+    --bg-th: rgba(255, 255, 255, 0.032);
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.075);
+    --border-accent: rgba(56, 189, 248, 0.34);
+    --text-main: #f3f7fd;
+    --text-muted: #a7b5c9;
+    --text-dim: #7f8ea4;
+    --glass-blur: blur(22px) saturate(165%);
+    --glass-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+    --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.55), 0 16px 40px -24px rgba(0, 0, 0, 0.85);
+    --shadow-md: 0 8px 20px -8px rgba(0, 0, 0, 0.65), 0 32px 64px -28px rgba(0, 0, 0, 0.9);
+    --shadow-lg: 0 14px 34px -12px rgba(0, 0, 0, 0.7), 0 48px 96px -36px rgba(0, 0, 0, 0.95);
+  }
+
+  /* ---- Canvas: aurora glows feed the glass, dark base is hsl(0 0% 2%) ---- */
+  html, body {
+    background-color: var(--bg-primary);
+  }
+
+  html[data-theme="light"] body,
+  body[data-theme="light"] {
+    background-color: #e4e9f2;
+    background-image:
+      radial-gradient(46% 38% at 10% -6%, rgba(2, 132, 199, 0.18) 0%, transparent 70%),
+      radial-gradient(40% 32% at 92% 0%, rgba(79, 70, 229, 0.14) 0%, transparent 70%),
+      radial-gradient(34% 30% at 60% 104%, rgba(124, 58, 237, 0.12) 0%, transparent 70%),
+      radial-gradient(28% 24% at 82% 70%, rgba(5, 150, 105, 0.09) 0%, transparent 70%),
+      linear-gradient(180deg, #e9edf5 0%, #dde4ef 100%);
+    background-attachment: fixed;
+  }
+
+  html[data-theme="dark"] body,
+  body[data-theme="dark"] {
+    background-color: hsl(0 0% 2% / 1);
+    background-image:
+      radial-gradient(46% 38% at 8% -6%, rgba(14, 165, 233, 0.2) 0%, transparent 70%),
+      radial-gradient(40% 32% at 92% 0%, rgba(79, 70, 229, 0.18) 0%, transparent 70%),
+      radial-gradient(34% 30% at 58% 104%, rgba(147, 51, 234, 0.14) 0%, transparent 70%),
+      radial-gradient(26% 22% at 82% 70%, rgba(20, 184, 166, 0.1) 0%, transparent 70%);
+    background-attachment: fixed;
+  }
+
+  /* ---- One glass recipe for every screen, panel and popover ---- */
+  [data-theme] header,
+  [data-theme] .app-top-header,
+  [data-theme] .app-nav-tabs,
+  [data-theme] .filter-panel,
+  [data-theme] .modality-pills-bar,
+  [data-theme] .table-container,
+  [data-theme] .pagination-bar,
+  [data-theme] .kpi-card,
+  [data-theme] .analytics-card,
+  [data-theme] .adv-search-card,
+  [data-theme] .chart-panel,
+  [data-theme] .chart-panel-full,
+  [data-theme] .admin-card,
+  [data-theme] .admin-header-card,
+  [data-theme] .admin-nav-bar,
+  [data-theme] .telemetry-card,
+  [data-theme] .wm-analytics-card-3d,
+  [data-theme] .wm-patient-group-card,
+  [data-theme] .filmstrip-card,
+  [data-theme] .modal-card,
+  [data-theme] .series-drawer,
+  [data-theme] .wm-patient-tests-drawer,
+  [data-theme] .user-dropdown-menu,
+  [data-theme] .services-dropdown-menu,
+  [data-theme] .wm-export-menu,
+  [data-theme] .demo-roles-panel,
+  [data-theme] .demo-role-card {
+    background: var(--glass-surface);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--glass-edge), var(--shadow-sm);
+  }
+
+  /* Table toolbar sits inside the glass container: hairline, no inner box */
+  [data-theme] .table-header-bar {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Compact header controls: same glass, but lighter weight */
+  [data-theme] .clock-display,
+  [data-theme] .auto-refresh-selector,
+  [data-theme] .btn-header-refresh,
+  [data-theme] .theme-toggle-btn,
+  [data-theme] .services-badge,
+  [data-theme] .user-pill {
+    background: var(--bg-secondary);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+  }
+
+  [data-theme] .btn-secondary,
+  [data-theme] .btn-icon,
+  [data-theme] .btn-report,
+  [data-theme] .status-tab-group,
+  [data-theme] .date-input-wrap,
+  [data-theme] .wm-date-pill,
+  [data-theme] .adv-preset-pill,
+  [data-theme] .admin-log-filter-btn {
+    background: var(--bg-secondary);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  /* ---- Login screen: glass card on the same aurora canvas ---- */
+  .login-screen-view {
+    background:
+      radial-gradient(52% 42% at 48% 10%, rgba(14, 165, 233, 0.2) 0%, transparent 70%),
+      radial-gradient(40% 34% at 88% 88%, rgba(99, 102, 241, 0.16) 0%, transparent 70%),
+      hsl(0 0% 2% / 1);
+  }
+
+  [data-theme="light"] .login-screen-view {
+    background:
+      radial-gradient(52% 42% at 48% 10%, rgba(2, 132, 199, 0.2) 0%, transparent 70%),
+      radial-gradient(40% 34% at 88% 88%, rgba(79, 70, 229, 0.14) 0%, transparent 70%),
+      linear-gradient(180deg, #e6ebf4 0%, #d8e0ec 100%);
+  }
+
+  [data-theme] .auth-login-card {
+    background: var(--glass-surface);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    backdrop-filter: blur(28px) saturate(165%);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    box-shadow: var(--glass-edge), var(--shadow-lg);
+    color: var(--text-main);
+  }
+
+  /* ---- Roomier menus, nav docks and dropdowns ---- */
+  .app-main-nav {
+    margin-bottom: 6px;
+  }
+
+  [data-theme] .app-nav-tabs {
+    gap: 6px;
+    padding: 8px;
+    border-radius: 20px;
+  }
+
+  .app-nav-tab {
+    min-width: 132px;
+    min-height: 44px;
+    padding: 9px 16px;
+    gap: 8px;
+    border-radius: 14px;
+    border-left: none;
+    box-shadow: none;
+  }
+
+  .app-nav-tabs .app-nav-tab:not(:first-of-type) {
+    border-left: none;
+    box-shadow: none;
+  }
+
+  .app-nav-tab .nav-label {
+    padding: 0 0 0 4px;
+  }
+
+  .app-nav-tab .icon {
+    padding: 0 2px;
+  }
+
+  .app-nav-tab.active,
+  [data-theme="dark"] .app-nav-tab.active,
+  .app-nav-tab.active:not(:first-of-type),
+  [data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
+    border-radius: 14px;
+    box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  /* Services dropdown */
+  [data-theme] .services-dropdown-menu {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .services-menu-header {
+    padding: 2px 4px 14px;
+    margin-bottom: 4px;
+  }
+
+  .services-menu-grid {
+    gap: 8px;
+  }
+
+  [data-theme] .service-menu-item {
+    padding: 11px 12px;
+    gap: 12px;
+    border-radius: 12px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+  }
+
+  /* User menu */
+  [data-theme] .user-dropdown-menu {
+    width: 364px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .user-menu-header {
+    padding: 2px 6px 14px;
+    margin-bottom: 14px;
+  }
+
+  .menu-section-title {
+    margin: 0 6px 10px;
+    letter-spacing: 0.9px;
+  }
+
+  .perm-list {
+    gap: 8px 12px;
+    padding: 0 6px;
+    margin-bottom: 16px;
+  }
+
+  .switch-role-grid {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .switch-role-item {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+  }
+
+  .user-menu-footer {
+    padding: 14px 6px 2px;
+  }
+
+  .btn-logout {
+    padding: 9px 16px;
+    border-radius: 10px;
+  }
+
+  /* Admin section dock */
+  [data-theme] .admin-nav-bar {
+    gap: 8px;
+    padding: 8px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+
+  [data-theme] .admin-nav-tab {
+    min-height: 40px;
+    padding: 10px 18px;
+    border-radius: 14px;
+    border: none;
+    background: transparent;
+  }
+
+  .wm-export-menu {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .wm-export-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  /* ---- Light mode contrast pass: darker text, no pure-white chips ---- */
+  [data-theme="light"] .kpi-value,
+  [data-theme="light"] .a-card-val,
+  [data-theme="light"] .telemetry-card-val {
+    color: var(--text-main);
+  }
+
+  [data-theme="light"] .kpi-label,
+  [data-theme="light"] .filter-label,
+  [data-theme="light"] .a-card-title,
+  [data-theme="light"] .a-card-sub,
+  [data-theme="light"] .telemetry-card-sub,
+  [data-theme="light"] .admin-card-title p,
+  [data-theme="light"] .menu-user-dept,
+  [data-theme="light"] .menu-section-title {
+    color: var(--text-muted);
+  }
+
+  [data-theme="light"] .status-tab.active,
+  [data-theme="light"] .preset-btn.active,
+  [data-theme="light"] .wm-view-tab.active,
+  [data-theme="light"] .wm-filter-pill.active,
+  [data-theme="light"] .wm-date-pill.active,
+  [data-theme="light"] .admin-log-filter-btn.active {
+    color: #ffffff;
+  }
+
+  [data-theme="light"] input[type="text"],
+  [data-theme="light"] input[type="password"],
+  [data-theme="light"] input[type="date"],
+  [data-theme="light"] input[type="number"],
+  [data-theme="light"] input[type="search"],
+  [data-theme="light"] select,
+  [data-theme="light"] textarea {
+    background: var(--bg-input);
+    border-color: var(--border-color);
+    color: var(--text-main);
+  }
+
+  [data-theme="light"] input::placeholder,
+  [data-theme="light"] textarea::placeholder {
+    color: #6b7789;
+    opacity: 1;
+  }
+
+  [data-theme="light"] th {
+    background: var(--bg-th);
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  [data-theme="light"] td {
+    color: var(--text-main);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  [data-theme="light"] tr:hover td {
+    background: var(--bg-hover);
+  }
+
+  /* ---- Shared glass chip bar (overrides the inline dark tint) ---- */
+  [data-theme] .wm-view-switcher {
+    background: var(--bg-secondary) !important;
+    border-color: var(--border-color) !important;
+    border-radius: 14px !important;
+    padding: 6px !important;
+    gap: 6px !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  /* ---- Light mode: kill leftover dark bands from inline styles ---- */
+  [data-theme="light"] #whatsappMonitorSection thead tr {
+    background: var(--bg-th) !important;
+    color: var(--text-muted) !important;
+  }
+
+  [data-theme="light"] #wmPatientPaginationInfo {
+    background: var(--bg-th) !important;
+  }
+
+  [data-theme="light"] #adminControlSection input[type="date"] {
+    background: var(--bg-input) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-color) !important;
+  }
+
+  [data-theme="light"] .demo-roles-panel .demo-role-pill {
+    filter: brightness(0.72) saturate(1.15);
+  }
+
+  /* ---- Responsive: keep the breathing room on small screens ---- */
+  @media (max-width: 1024px) {
+    [data-theme] .app-nav-tabs { padding: 6px; gap: 4px; }
+    .app-nav-tab { padding: 8px 12px; min-height: 40px; min-width: 118px; }
+    [data-theme] .admin-nav-bar { padding: 6px; }
+    [data-theme] .admin-nav-tab { padding: 9px 14px; }
+  }
+
+  @media (max-width: 768px) {
+    .app-nav-tab { padding: 8px 10px; min-width: 104px; }
+    .app-nav-tab .nav-label { padding-left: 2px; }
+    [data-theme] .user-dropdown-menu { width: min(340px, calc(100vw - 24px)); padding: 14px; }
+    [data-theme] .services-dropdown-menu { padding: 12px; }
+    [data-theme] .auth-login-card { border-radius: 20px; }
+  }
   </style>
 </head>
 <body data-theme="light">
@@ -4500,7 +5307,7 @@
       </div>
 
       <div class="auth-error-alert" id="loginErrorAlert" style="display: none;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <i data-icon="alert" style="font-size:16px"></i>
         <span id="loginErrorText">Invalid credentials</span>
       </div>
 
@@ -4508,7 +5315,7 @@
         <div class="auth-input-group">
           <label for="loginUsername">Username / ID</label>
           <div class="auth-input-wrapper">
-            <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <i class="auth-input-icon" data-icon="user" style="font-size:16px"></i>
             <input type="text" id="loginUsername" placeholder="e.g. pacs, radiology, ortho..." required autocomplete="username">
           </div>
         </div>
@@ -4516,54 +5323,54 @@
         <div class="auth-input-group">
           <label for="loginPassword">Password</label>
           <div class="auth-input-wrapper">
-            <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <i class="auth-input-icon" data-icon="lock" style="font-size:16px"></i>
             <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password">
           </div>
         </div>
 
         <button type="submit" class="auth-submit-btn" id="btnSubmitLogin">
           <span id="loginBtnText">Sign In to PACS Hub</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          <i data-icon="arrow" style="font-size:16px"></i>
         </button>
       </form>
 
       <!-- ⚡ One-Click Role Testing & Credential Guide -->
       <div class="demo-roles-panel">
         <div class="demo-roles-title">
-          <span>⚡ One-Click Role Login &amp; Credentials</span>
+          <span><i data-icon="spark"></i> One-Click Role Login &amp; Credentials</span>
         </div>
         <div class="demo-roles-grid">
           <div class="demo-role-card" onclick="quickRoleLogin('pacs', 'PacsMed12@#')" title="Super Admin: Full PACS, DB Sync & Storage Admin">
             <div class="demo-role-top">
-              <span class="demo-role-name">👑 Super Admin</span>
+              <span class="demo-role-name"><i data-icon="crown"></i> Super Admin</span>
               <span class="demo-role-pill" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">Admin</span>
             </div>
             <div class="demo-role-cred">pacs &bull; PacsMed12@#</div>
           </div>
           <div class="demo-role-card" onclick="quickRoleLogin('radiology', '1234')" title="Radiologist: Full Diagnostics, Viewer, Reports & DICOM">
             <div class="demo-role-top">
-              <span class="demo-role-name">🩺 Radiologist</span>
+              <span class="demo-role-name"><i data-icon="stethoscope"></i> Radiologist</span>
               <span class="demo-role-pill" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">Radio</span>
             </div>
             <div class="demo-role-cred">radiology &bull; 1234</div>
           </div>
           <div class="demo-role-card" onclick="quickRoleLogin('ortho', '12345')" title="Doctor / Physician: Worklist, ZeroFootprint Viewer & Reports">
             <div class="demo-role-top">
-              <span class="demo-role-name">👨‍⚕️ Doctor (Ortho)</span>
+              <span class="demo-role-name"><i data-icon="medical"></i> Doctor (Ortho)</span>
               <span class="demo-role-pill" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">Doctor</span>
             </div>
             <div class="demo-role-cred">ortho &bull; 12345</div>
           </div>
           <div class="demo-role-card" onclick="quickRoleLogin('technician', 'tech123')" title="Technician: Image Intake Verification & Quality Viewer Check">
             <div class="demo-role-top">
-              <span class="demo-role-name">🔬 Technician</span>
+              <span class="demo-role-name"><i data-icon="microscope"></i> Technician</span>
               <span class="demo-role-pill" style="background: rgba(6, 182, 212, 0.2); color: #38bdf8; border: 1px solid rgba(6, 182, 212, 0.4);">Tech</span>
             </div>
             <div class="demo-role-cred">technician &bull; tech123</div>
           </div>
           <div class="demo-role-card" onclick="quickRoleLogin('staff', 'staff123')" title="Staff: Front Desk Worklist & Status Inquiry Only" style="grid-column: span 2;">
             <div class="demo-role-top">
-              <span class="demo-role-name">📋 Front Desk / Staff</span>
+              <span class="demo-role-name"><i data-icon="clipboard"></i> Front Desk / Staff</span>
               <span class="demo-role-pill" style="background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.4);">Staff</span>
             </div>
             <div class="demo-role-cred">staff &bull; staff123 (Worklist View Only)</div>
@@ -4571,7 +5378,7 @@
         </div>
         <div style="margin-top: 14px; text-align: center;">
           <button type="button" class="btn btn-secondary" onclick="continueAsGuest()" style="width: 100%; font-size: 12px; padding: 8px 12px; color: var(--text-dim); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15); border-radius: var(--radius-sm);">
-            👀 Continue in Read-Only Guest Mode
+            <i data-icon="eye"></i> Continue in Read-Only Guest Mode
           </button>
         </div>
       </div>
@@ -4585,9 +5392,7 @@
       <!-- 1. Left: Minimal Brand & Live Status -->
       <div class="brand-section">
         <div class="brand-icon" title="MAPIMS PACS Gateway">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-          </svg>
+          <i data-icon="activity" style="font-size:18px"></i>
         </div>
         <div class="brand-info">
           <h1>
@@ -4615,9 +5420,9 @@
         <div class="services-dropdown-widget" id="servicesDropdownWidget">
           <button type="button" class="minimal-badge services-badge" onclick="toggleServicesDropdown(event)" title="View Server, Storage & Database Telemetry">
             <span class="services-status-dot"></span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            <i data-icon="server" style="font-size:12px"></i>
             <span>Systems</span>
-            <svg class="services-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            <i class="services-chevron" data-icon="down" style="font-size:10px"></i>
           </button>
           
           <div class="services-dropdown-menu" id="servicesDropdownMenu" onclick="event.stopPropagation()">
@@ -4630,7 +5435,7 @@
               <!-- Lifetime Archive Stat -->
               <div class="service-menu-item archive-stat-badge" title="Lifetime Studies in PACS Core Archive">
                 <span class="chip-icon-wrap icon-archive">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                  <i data-icon="package" style="font-size:12px"></i>
                 </span>
                 <div class="service-menu-text">
                   <span class="service-menu-label">Lifetime Archive</span>
@@ -4641,7 +5446,7 @@
               <!-- Storage Quota -->
               <div class="service-menu-item cache-badge" id="storageQuotaBadge" onclick="openStorageModal(); closeServicesDropdown();" title="Local Cache Storage Quota & LRU Watchdog">
                 <span class="chip-icon-wrap icon-storage">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                  <i data-icon="server" style="font-size:12px"></i>
                 </span>
                 <div class="service-menu-text">
                   <span class="service-menu-label">Cache Storage</span>
@@ -4652,7 +5457,7 @@
               <!-- MongoDB Ingestion -->
               <div class="service-menu-item cache-badge" id="mongoCompassBadge" onclick="openMongoCompassModal(); closeServicesDropdown();" title="MongoDB Compass & Master Patient Archive">
                 <span class="chip-icon-wrap icon-mongo">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                  <i data-icon="database" style="font-size:12px"></i>
                 </span>
                 <div class="service-menu-text">
                   <span class="service-menu-label">MongoDB Master</span>
@@ -4663,7 +5468,7 @@
               <!-- MinIO S3 Object Storage -->
               <div class="service-menu-item cache-badge" id="minioBadge" onclick="openMinioModal(); closeServicesDropdown();" title="MinIO High-Speed DICOM Object Storage">
                 <span class="chip-icon-wrap icon-minio">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                  <i data-icon="cloud" style="font-size:12px"></i>
                 </span>
                 <div class="service-menu-text">
                   <span class="service-menu-label">MinIO S3</span>
@@ -4695,18 +5500,18 @@
 
         <!-- Manual Refresh Button with Click Animation -->
         <button class="btn-header-refresh" id="btnHeaderRefresh" onclick="handleManualHeaderRefresh(this)" title="Fetch Live Studies">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <i data-icon="refresh" style="font-size:12px"></i>
           <span>Refresh</span>
         </button>
 
         <!-- Quick Admin Settings Gear Button -->
         <button class="btn-admin-gear-quick" id="quickAdminGearBtn" onclick="switchMainView('admin')" title="Admin Control Center (Full Settings Control)" style="display: none;">
-          ⚙️
+          <i data-icon="settings"></i>
         </button>
 
         <!-- Theme Toggle Button -->
         <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Switch to Dark Theme (Currently Light Mode)" aria-label="Toggle Theme">
-          🌙
+          <i data-icon="moon"></i>
         </button>
 
         <!-- Role-Based User Profile Bar -->
@@ -4717,7 +5522,7 @@
               <span class="user-name-text" id="userNameText">Loading...</span>
               <span class="user-role-badge" id="userRoleBadge">STAFF</span>
             </div>
-            <svg class="dropdown-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            <i class="dropdown-chevron" data-icon="down" style="font-size:11px"></i>
           </div>
           <div class="user-dropdown-menu" id="userDropdownMenu" onclick="event.stopPropagation()">
             <div class="user-menu-header">
@@ -4730,12 +5535,12 @@
               <div class="perm-list" id="menuPermList"></div>
             </div>
             <div class="user-menu-switch-section">
-              <div class="menu-section-title">⚡ Quick Switch Role (Shift / Testing)</div>
+              <div class="menu-section-title"><i data-icon="spark"></i> Quick Switch Role (Shift / Testing)</div>
               <div class="switch-role-grid" id="switchRoleGrid"></div>
             </div>
             <div class="user-menu-footer">
               <button class="btn-logout" onclick="handleLogout()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <i data-icon="logout" style="font-size:14px"></i>
                 Sign Out
               </button>
             </div>
@@ -4750,32 +5555,32 @@
         <button type="button" class="app-nav-tab active" id="tabWorklistBtn" onclick="switchMainView('worklist')" title="Studies Worklist — Live DICOM &amp; HIS worklist">
           <span class="icon">
             <span class="subicon" id="navWorklistCount">0</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <i data-icon="worklist"></i>
           </span>
           <span class="nav-label">Studies Worklist</span>
         </button>
         <button type="button" class="app-nav-tab" id="tabAdvSearchBtn" onclick="switchMainView('search')" title="Archive &amp; Worklist — Search across historical archive">
           <span class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <i data-icon="search"></i>
           </span>
           <span class="nav-label">Advanced Search</span>
         </button>
         <button type="button" class="app-nav-tab" id="tabAnalyticsBtn" onclick="switchMainView('analytics')" title="Telemetry &amp; Slices — Department modality and reporting analytics">
           <span class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            <i data-icon="chart"></i>
           </span>
           <span class="nav-label">Department Analytics</span>
         </button>
         <button type="button" class="app-nav-tab is-last-visible" id="tabWhatsAppMonitorBtn" onclick="switchMainView('whatsapp')" title="WhatsApp Monitor — Live report dispatch status &amp; logs">
           <span class="icon">
             <span class="subicon subicon-whatsapp" id="navWhatsAppCount">Live</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <i data-icon="whatsapp"></i>
           </span>
           <span class="nav-label">WhatsApp Monitor</span>
         </button>
         <button type="button" class="app-nav-tab" id="tabAdminPanelBtn" onclick="switchMainView('admin')" style="display: none;" title="Full Control — PACS, storage, WhatsApp, user &amp; report administration">
           <span class="icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <i data-icon="settings"></i>
           </span>
           <span class="nav-label">Admin Control</span>
         </button>
@@ -4789,7 +5594,7 @@
         <div class="kpi-card kpi-total active" data-kpi-status="ALL" onclick="filterStatus('ALL')" title="Show all studies in selected date range">
           <div class="kpi-top">
             <span class="kpi-label">Total Orders</span>
-            <div class="kpi-icon">📁</div>
+            <div class="kpi-icon"><i data-icon="folder"></i></div>
           </div>
           <div class="kpi-value" id="kpiTotal">0</div>
           <div class="kpi-subtext">
@@ -4800,7 +5605,7 @@
         <div class="kpi-card kpi-his-pending" data-kpi-status="HIS_PENDING" onclick="filterStatus('HIS_PENDING')" title="Filter AOSTA HIS Pending orders (not yet in PACS, ZPATIENT excluded)">
           <div class="kpi-top">
             <span class="kpi-label">HIS Pending</span>
-            <div class="kpi-icon">🏥</div>
+            <div class="kpi-icon"><i data-icon="hospital"></i></div>
           </div>
           <div class="kpi-value" id="kpiHisPending" style="color: #8b5cf6;">0</div>
           <div class="kpi-subtext">Ordered in HIS, awaiting scan</div>
@@ -4809,7 +5614,7 @@
         <div class="kpi-card kpi-new" data-kpi-status="NEW" onclick="filterStatus('NEW')" title="Filter New / Unread PACS studies">
           <div class="kpi-top">
             <span class="kpi-label">New / Unread</span>
-            <div class="kpi-icon">⚡</div>
+            <div class="kpi-icon"><i data-icon="spark"></i></div>
           </div>
           <div class="kpi-value" id="kpiNew" style="color: #fbbf24;">0</div>
           <div class="kpi-subtext">Scanned, pending dictation</div>
@@ -4818,7 +5623,7 @@
         <div class="kpi-card kpi-read" data-kpi-status="WORKING" onclick="filterStatus('WORKING')" title="Filter Working / Draft .doc studies in PACS">
           <div class="kpi-top">
             <span class="kpi-label">Working / Draft</span>
-            <div class="kpi-icon">✏️</div>
+            <div class="kpi-icon"><i data-icon="edit"></i></div>
           </div>
           <div class="kpi-value" id="kpiRead" style="color: #38bdf8;">0</div>
           <div class="kpi-subtext">Draft .doc in progress</div>
@@ -4827,7 +5632,7 @@
         <div class="kpi-card kpi-stub" data-kpi-status="STUB" onclick="filterStatus('STUB')" title="Filter PACS FINAL studies with blank or 1-line stub docs">
           <div class="kpi-top">
             <span class="kpi-label">Empty / Stub</span>
-            <div class="kpi-icon">⚠️</div>
+            <div class="kpi-icon"><i data-icon="alert"></i></div>
           </div>
           <div class="kpi-value" id="kpiStub" style="color: #f87171;">0</div>
           <div class="kpi-subtext">Final in PACS, blank/stub doc</div>
@@ -4836,7 +5641,7 @@
         <div class="kpi-card kpi-final" data-kpi-status="FINAL" onclick="filterStatus('FINAL')" title="Filter completed, verified FINAL reports">
           <div class="kpi-top">
             <span class="kpi-label">Final Verified</span>
-            <div class="kpi-icon">✅</div>
+            <div class="kpi-icon"><i data-icon="verified"></i></div>
           </div>
           <div class="kpi-value" id="kpiFinal" style="color: #34d399;">0</div>
           <div class="kpi-subtext" id="kpiFinalSubtext">Completed report ready</div>
@@ -4897,7 +5702,7 @@
 
       <div class="filter-row-bottom">
         <div class="search-box">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <i data-icon="search" style="font-size:16px"></i>
           <input type="text" id="liveSearchInput" placeholder="Search by Patient Name, UHID, Accession, HIS Req, Modality, Doctor, Study..." oninput="handleSearchInput()">
         </div>
         <div class="status-tab-group" style="flex-wrap: wrap;">
@@ -4919,11 +5724,11 @@
           </label>
         </div>
         <button class="btn btn-secondary" onclick="exportToCsv()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <i data-icon="download" style="font-size:15px"></i>
           Export CSV
         </button>
         <button class="btn btn-secondary" onclick="openBulkWhatsAppModal()" style="border-color: rgba(16, 185, 129, 0.4); color: #34d399; background: rgba(16, 185, 129, 0.1); display: inline-flex; align-items: center; gap: 6px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <i data-icon="whatsapp" style="font-size:14px"></i>
           Bulk WhatsApp
         </button>
       </div>
@@ -4938,7 +5743,7 @@
         </div>
         <div class="table-actions" style="display: flex; align-items: center; gap: 12px;">
           <button class="btn btn-primary" id="btnBulkWhatsAppWorklist" onclick="openBulkWhatsAppModal()" title="Batch send completed final reports to patients via WhatsApp" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-color: #10b981; color: white; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35); padding: 6px 14px; border-radius: var(--radius-sm); cursor: pointer;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M12 8v4l3 3"/></svg>
+            <i data-icon="whatsapp" style="font-size:15px"></i>
             <span>Bulk Send WhatsApp</span>
             <span class="badge" id="bulkFinalCountBadge" style="background: rgba(255,255,255,0.22); color: #fff; padding: 2px 7px; border-radius: 12px; font-size: 11px; font-weight: 700;">0 Final</span>
           </button>
@@ -5001,7 +5806,7 @@
         <div class="adv-search-header">
           <div>
             <div class="adv-search-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <i data-icon="search" style="font-size:20px"></i>
               Advanced PACS Query Console
             </div>
             <div class="adv-search-sub">
@@ -5106,12 +5911,12 @@
             <label class="adv-label" for="advStatus">Workflow Stage</label>
             <select id="advStatus" class="adv-select" onchange="executeAdvSearch()">
               <option value="ALL">All Stages (HIS Pending → Final)</option>
-              <option value="PENDING">⏳ Pending (HIS Pending + New Unread)</option>
-              <option value="HIS_PENDING">🏥 HIS Pending (Not in PACS Yet)</option>
-              <option value="NEW">⚡ New (Unread in PACS)</option>
-              <option value="WORKING">✏️ Working (Draft .doc In Progress)</option>
-              <option value="STUB">⚠️ Empty / Stub (Blank Final Doc)</option>
-              <option value="FINAL">✅ Final (Signed &amp; Verified)</option>
+              <option value="PENDING">Pending (HIS Pending + New Unread)</option>
+              <option value="HIS_PENDING">HIS Pending (Not in PACS Yet)</option>
+              <option value="NEW">New (Unread in PACS)</option>
+              <option value="WORKING">Working (Draft .doc In Progress)</option>
+              <option value="STUB">Empty / Stub (Blank Final Doc)</option>
+              <option value="FINAL">Final (Signed &amp; Verified)</option>
             </select>
           </div>
 
@@ -5149,19 +5954,19 @@
         <div class="adv-actions-bar">
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <button class="btn btn-primary" onclick="triggerAdvSearchQuery()" style="padding: 10px 24px; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <i data-icon="search" style="font-size:16px"></i>
               <strong>Search Studies</strong>
               <span style="font-size: 10px; opacity: 0.8; margin-left: 4px; padding: 1px 5px; background: rgba(0,0,0,0.25); border-radius: 4px;">Enter</span>
             </button>
             <button class="btn btn-secondary" onclick="resetAdvSearchFilters()" style="padding: 10px 18px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <i data-icon="refresh" style="font-size:14px"></i>
               Reset Filters
             </button>
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px;">
             <button class="btn btn-secondary" onclick="exportAdvSearchResultsToCsv()" style="padding: 10px 18px;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <i data-icon="download" style="font-size:15px"></i>
               Export Results (CSV)
             </button>
           </div>
@@ -5235,7 +6040,7 @@
       <div class="table-header-bar" style="margin-bottom: 16px; padding: 14px 18px; border-radius: var(--radius-md); background: var(--bg-card); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 17px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            <i data-icon="chart" style="font-size:20px"></i>
             Department Imaging Telemetry &amp; Analytics Hub
           </h2>
           <p style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
@@ -5244,7 +6049,7 @@
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <button class="btn btn-secondary" onclick="renderAnalytics()" title="Recalculate and refresh all charts">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <i data-icon="refresh" style="font-size:14px"></i>
             Refresh Analytics
           </button>
         </div>
@@ -5366,9 +6171,7 @@
       <div class="table-header-bar" style="margin-bottom: 16px; padding: 14px 18px; border-radius: var(--radius-md); background: var(--bg-card); border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 14px;">
           <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4); color: #ffffff; flex-shrink: 0;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-            </svg>
+            <i data-icon="whatsapp"></i>
           </div>
           <div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -5376,13 +6179,13 @@
                 WhatsApp Delivery Monitor &amp; Visual Analytics
               </h2>
               <span id="wmModeBadge" class="live-badge" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; font-size: 10px; padding: 2px 8px;">
-                🧪 TEST MODE ACTIVE
+                <i data-icon="flask"></i> TEST MODE ACTIVE
               </span>
               <span id="wmAutoRetryBadge" class="live-badge" onclick="openWhatsAppModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #34d399; font-size: 10px; padding: 2px 8px; cursor: pointer;" title="Auto-Retry Background Engine (Click to Configure)">
-                🔄 Auto-Retry: Active (15m, Max 3x)
+                <i data-icon="refresh"></i> Auto-Retry: Active (15m, Max 3x)
               </span>
               <span id="wmGatewayBadge" class="live-badge" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-size: 10px; padding: 2px 8px;">
-                🌐 PDF Gateway Online
+                <i data-icon="globe"></i> PDF Gateway Online
               </span>
             </div>
             <p style="font-size: 12px; color: var(--text-muted); margin-top: 3px; margin-bottom: 0;">
@@ -5395,44 +6198,44 @@
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <!-- Toggle Visual Charts Button -->
           <button class="btn btn-secondary" id="btnToggleWmCharts" onclick="toggleWmAnalyticsPanel()" style="display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px;">
-            <span>📊</span> <span id="btnToggleWmChartsText">Hide Analytics</span>
+            <span><i data-icon="chart"></i></span> <span id="btnToggleWmChartsText">Hide Analytics</span>
           </button>
 
           <!-- Retry All Failed Messages Button -->
           <button class="btn btn-secondary" id="btnWmBulkRetryFailed" onclick="bulkRetryFailedDispatches()" style="display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px; color: #f87171; border-color: rgba(239, 68, 68, 0.4);" title="Re-dispatch all messages currently in FAILED state">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <i data-icon="refresh" style="font-size:13px"></i>
             <span>Retry Failed (<span id="wmFailedBtnCount">0</span>)</span>
           </button>
 
           <!-- Export Dropdown -->
           <div class="wm-export-dropdown" id="wmExportDropdownWrap">
             <button class="btn btn-secondary" onclick="toggleWmExportMenu(event)" style="display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <i data-icon="download" style="font-size:13px"></i>
               <span>Export</span>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <i data-icon="down" style="font-size:10px"></i>
             </button>
             <div class="wm-export-menu" id="wmExportMenu" onclick="event.stopPropagation()">
               <button class="wm-export-item" onclick="exportWhatsAppReport('excel')">
-                <span>📗</span> <span>Excel Spreadsheet (.xlsx)</span>
+                <span><i data-icon="spreadsheet"></i></span> <span>Excel Spreadsheet (.xlsx)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('csv')">
-                <span>📄</span> <span>CSV Comma Separated (.csv)</span>
+                <span><i data-icon="file"></i></span> <span>CSV Comma Separated (.csv)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('doc')">
-                <span>📝</span> <span>Word Document (.doc)</span>
+                <span><i data-icon="edit"></i></span> <span>Word Document (.doc)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('json')">
-                <span>📋</span> <span>Raw JSON Data (.json)</span>
+                <span><i data-icon="clipboard"></i></span> <span>Raw JSON Data (.json)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('pdf')">
-                <span>🖨️</span> <span>Printable PDF Report (.pdf)</span>
+                <span><i data-icon="print"></i></span> <span>Printable PDF Report (.pdf)</span>
               </button>
             </div>
           </div>
 
           <!-- Sync WATI Receipts -->
           <button class="btn btn-secondary" id="btnWmSyncStatus" onclick="syncWhatsAppWithWati(this)" title="Fetch live delivery and read receipts from WATI servers" style="display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <i data-icon="refresh" style="font-size:13px"></i>
             <span>Sync Receipts</span>
           </button>
 
@@ -5449,7 +6252,7 @@
 
           <!-- Config & Test Send Modal -->
           <button class="btn btn-secondary" onclick="openWhatsAppModal()" style="display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px; border-color: rgba(16, 185, 129, 0.4); color: #34d399;">
-            <span>⚙️ Settings / Retry</span>
+            <span><i data-icon="settings"></i> Settings / Retry</span>
           </button>
         </div>
       </div>
@@ -5458,7 +6261,7 @@
       <div class="wm-date-presets-bar" style="margin-bottom: 16px; padding: 12px 18px; border-radius: var(--radius-md); background: var(--bg-card); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span style="font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; margin-right: 4px;">
-            <span>📅</span> <span>Date Filter:</span>
+            <span><i data-icon="calendar"></i></span> <span>Date Filter:</span>
           </span>
           <button class="wm-date-pill active" id="wmPresetAll" onclick="selectWmDatePreset('all', this)">All Time</button>
           <button class="wm-date-pill" id="wmPresetToday" onclick="selectWmDatePreset('today', this)">Today</button>
@@ -5466,7 +6269,7 @@
           <button class="wm-date-pill" id="wmPreset7Days" onclick="selectWmDatePreset('7days', this)">Last 7 Days</button>
           <button class="wm-date-pill" id="wmPreset1Month" onclick="selectWmDatePreset('1month', this)">Last 1 Month</button>
           <button class="wm-date-pill" id="wmPreset1Year" onclick="selectWmDatePreset('1year', this)">Last 1 Year</button>
-          <button class="wm-date-pill" id="wmPresetCustom" onclick="selectWmDatePreset('custom', this)">📅 Custom Range</button>
+          <button class="wm-date-pill" id="wmPresetCustom" onclick="selectWmDatePreset('custom', this)"><i data-icon="calendar"></i> Custom Range</button>
         </div>
 
         <!-- Inline Custom Date Range Pickers -->
@@ -5558,21 +6361,21 @@
 
         <!-- Card 3: WhatsApp Sent -->
         <div class="analytics-card" style="border-left: 3px solid #f59e0b;">
-          <div class="a-card-title">WhatsApp Sent (✓)</div>
+          <div class="a-card-title">WhatsApp Sent (<i data-icon="check"></i>)</div>
           <div class="a-card-val" id="wmKpiSent" style="color: #fbbf24;">0</div>
           <div class="a-card-sub" id="wmKpiSentSub">In transit / awaiting device delivery</div>
         </div>
 
         <!-- Card 4: WhatsApp Delivered -->
         <div class="analytics-card" style="border-left: 3px solid #10b981;">
-          <div class="a-card-title">WhatsApp Delivered (✓✓)</div>
+          <div class="a-card-title">WhatsApp Delivered (<i data-icon="checks"></i>)</div>
           <div class="a-card-val" id="wmKpiDelivered" style="color: #34d399;">0</div>
           <div class="a-card-sub" id="wmKpiDeliveredRate">0% delivery rate</div>
         </div>
 
         <!-- Card 5: WhatsApp Read -->
         <div class="analytics-card" style="border-left: 3px solid #06b6d4;">
-          <div class="a-card-title">WhatsApp Read (👁️)</div>
+          <div class="a-card-title">WhatsApp Read (<i data-icon="eye"></i>)</div>
           <div class="a-card-val" id="wmKpiRead" style="color: #22d3ee;">0</div>
           <div class="a-card-sub" id="wmKpiReadRate">0% read confirmation</div>
         </div>
@@ -5591,15 +6394,15 @@
           <!-- 3-Way View Tabs -->
           <div class="wm-view-switcher" style="display: inline-flex; background: rgba(0,0,0,0.25); padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); gap: 4px;">
             <button class="wm-view-tab active" id="wmTabTests" onclick="setWmViewMode('tests')">
-              <span>📋</span> <span>Test-wise View</span>
+              <span><i data-icon="clipboard"></i></span> <span>Test-wise View</span>
               <span class="wm-tab-badge" id="wmTabBadgeTests">0</span>
             </button>
             <button class="wm-view-tab" id="wmTabPatients" onclick="setWmViewMode('patients')">
-              <span>👤</span> <span>Patient-wise View</span>
+              <span><i data-icon="user"></i></span> <span>Patient-wise View</span>
               <span class="wm-tab-badge" id="wmTabBadgePatients">0</span>
             </button>
             <button class="wm-view-tab" id="wmTabGroups" onclick="setWmViewMode('groups')">
-              <span>🗂️</span> <span>Patient Group with All Tests</span>
+              <span><i data-icon="layers"></i></span> <span>Patient Group with All Tests</span>
               <span class="wm-tab-badge" id="wmTabBadgeGroups">0</span>
             </button>
           </div>
@@ -5629,8 +6432,8 @@
             <!-- Mode Filter Dropdown -->
             <select id="wmModeFilterSelect" onchange="setWmModeFilter(this.value)" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; padding: 6px 10px; font-size: 12px;">
               <option value="ALL">All Modes</option>
-              <option value="TEST">🧪 Test Route</option>
-              <option value="LIVE">🚀 Live Patient</option>
+              <option value="TEST">Test Route</option>
+              <option value="LIVE">Live Patient</option>
             </select>
           </div>
         </div>
@@ -5639,14 +6442,14 @@
         <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05);">
           <!-- Universal Search Input -->
           <div style="position: relative; flex: 1; min-width: 260px; max-width: 440px;">
-            <svg style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim);" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <i data-icon="search" style="font-size:14px;position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim)"></i>
             <input type="text" id="wmSearchInput" oninput="handleWmSearchInput(this.value)" placeholder="Search Patient ID, Name, Mobile (+91...), Study UID..." style="width: 100%; box-sizing: border-box; padding: 7px 12px 7px 32px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-main); font-size: 12.5px;">
           </div>
 
           <!-- Bulk Selection by Range Input (only for test-wise view) -->
           <div id="wmRangeSelectWrap" style="display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 11.5px; font-weight: 600; color: var(--text-dim); display: flex; align-items: center; gap: 4px;">
-              <span>☑️</span> <span>Select Rows:</span>
+              <span><i data-icon="checkbox"></i></span> <span>Select Rows:</span>
             </span>
             <input type="text" id="wmRangeInput" placeholder="e.g. 1-10, 15, 20-30" style="width: 160px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 4px; padding: 5px 8px; color: var(--text-main); font-size: 11.5px; font-family: 'JetBrains Mono', monospace;" onkeydown="if(event.key==='Enter') applyWmRangeSelection()">
             <button class="btn btn-secondary" onclick="applyWmRangeSelection()" style="padding: 4px 10px; font-size: 11.5px;" title="Select specified rows">Apply</button>
@@ -5655,7 +6458,7 @@
 
           <!-- Reset Filters Button -->
           <button class="btn btn-secondary" onclick="resetWmFilters()" style="padding: 4px 10px; font-size: 11.5px; color: var(--text-muted);">
-            🔄 Reset Filters
+            <i data-icon="refresh"></i> Reset Filters
           </button>
         </div>
       </div>
@@ -5738,7 +6541,7 @@
       <!-- Sticky Floating Bulk Action Bar (Visible when rows are selected) -->
       <div id="wmBulkActionBar" class="wm-bulk-bar" style="display: none;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 16px;">📌</span>
+          <span style="font-size: 16px;"><i data-icon="pin"></i></span>
           <span style="font-size: 13px; font-weight: 700; color: #38bdf8;">
             <strong id="wmSelectedCountText">0</strong> items selected
           </span>
@@ -5749,30 +6552,30 @@
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <!-- Retry Selected Failed -->
           <button class="btn btn-secondary" onclick="bulkRetrySelected()" style="color: #34d399; border-color: rgba(16, 185, 129, 0.4); font-size: 12px; padding: 5px 12px; display: flex; align-items: center; gap: 6px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <i data-icon="refresh" style="font-size:13px"></i>
             <span>Retry Selected</span>
           </button>
           <!-- Export Selected Dropdown -->
           <div class="wm-export-dropdown">
             <button class="btn btn-secondary" onclick="toggleWmBulkExportMenu(event)" style="font-size: 12px; padding: 5px 12px; display: flex; align-items: center; gap: 6px;">
-              <span>📥 Export Selected</span>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <span><i data-icon="download"></i> Export Selected</span>
+              <i data-icon="down" style="font-size:10px"></i>
             </button>
             <div class="wm-export-menu" id="wmBulkExportMenu" onclick="event.stopPropagation()">
               <button class="wm-export-item" onclick="exportWhatsAppReport('excel', true)">
-                <span>📗</span> <span>Excel (.xlsx)</span>
+                <span><i data-icon="spreadsheet"></i></span> <span>Excel (.xlsx)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('csv', true)">
-                <span>📄</span> <span>CSV (.csv)</span>
+                <span><i data-icon="file"></i></span> <span>CSV (.csv)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('doc', true)">
-                <span>📝</span> <span>Word (.doc)</span>
+                <span><i data-icon="edit"></i></span> <span>Word (.doc)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('json', true)">
-                <span>📋</span> <span>JSON (.json)</span>
+                <span><i data-icon="clipboard"></i></span> <span>JSON (.json)</span>
               </button>
               <button class="wm-export-item" onclick="exportWhatsAppReport('pdf', true)">
-                <span>🖨️</span> <span>PDF / Print (.pdf)</span>
+                <span><i data-icon="print"></i></span> <span>PDF / Print (.pdf)</span>
               </button>
             </div>
           </div>
@@ -5787,7 +6590,7 @@
         <!-- Admin Dashboard Header Card -->
         <div class="admin-header-card">
           <div class="admin-header-title-wrap">
-            <div class="admin-header-icon">👑</div>
+            <div class="admin-header-icon"><i data-icon="crown"></i></div>
             <div>
               <div class="admin-header-h2">
                 PACS Connect Administration &amp; Master Control
@@ -5800,11 +6603,11 @@
           </div>
           <div class="admin-header-actions">
             <button class="btn-admin-reload" onclick="loadAllAdminSettings(true)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <i data-icon="refresh" style="font-size:14px"></i>
               Reload
             </button>
             <button class="btn-admin-save" id="btnAdminSaveAll" onclick="saveAllAdminSettings()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <i data-icon="save" style="font-size:15px"></i>
               <span>Save All Settings</span>
             </button>
           </div>
@@ -5852,25 +6655,25 @@
         <!-- Sub-Navigation Category Tabs -->
         <div class="admin-nav-bar">
           <button class="admin-nav-tab active" onclick="switchAdminSubtab('pacs')" id="subtabBtnPacs">
-            <span>🏥</span> <span>PACS &amp; Hospital Profile</span>
+            <span><i data-icon="hospital"></i></span> <span>PACS &amp; Hospital Profile</span>
           </button>
           <button class="admin-nav-tab" onclick="switchAdminSubtab('storage')" id="subtabBtnStorage">
-            <span>💾</span> <span>Storage &amp; MinIO Quotas</span>
+            <span><i data-icon="save"></i></span> <span>Storage &amp; MinIO Quotas</span>
           </button>
           <button class="admin-nav-tab" onclick="switchAdminSubtab('whatsapp')" id="subtabBtnWhatsapp">
-            <span>💬</span> <span>WhatsApp Gateway</span>
+            <span><i data-icon="whatsapp"></i></span> <span>WhatsApp Gateway</span>
           </button>
           <button class="admin-nav-tab" onclick="switchAdminSubtab('report')" id="subtabBtnReport">
-            <span>🎨</span> <span>Report Branding &amp; Logo</span>
+            <span><i data-icon="palette"></i></span> <span>Report Branding &amp; Logo</span>
           </button>
           <button class="admin-nav-tab" onclick="switchAdminSubtab('users')" id="subtabBtnUsers">
-            <span>👥</span> <span>User Accounts &amp; RBAC</span>
+            <span><i data-icon="users"></i></span> <span>User Accounts &amp; RBAC</span>
           </button>
           <button class="admin-nav-tab" onclick="switchAdminSubtab('security')" id="subtabBtnSecurity">
-            <span>🔐</span> <span>Security &amp; Passwords</span>
+            <span><i data-icon="shieldLock"></i></span> <span>Security &amp; Passwords</span>
           </button>
           <button class="admin-nav-tab" onclick="switchAdminSubtab('diagnostics')" id="subtabBtnDiagnostics">
-            <span>🩺</span> <span>Diagnostics &amp; Audit Logs</span>
+            <span><i data-icon="stethoscope"></i></span> <span>Diagnostics &amp; Audit Logs</span>
           </button>
         </div>
 
@@ -5879,8 +6682,8 @@
           <div class="admin-grid-2">
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🌐</span> PACS Server Connectivity &amp; Polling</span>
-                <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="testPacsPing()">⚡ Test Ping</button>
+                <span><span><i data-icon="globe"></i></span> PACS Server Connectivity &amp; Polling</span>
+                <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="testPacsPing()"><i data-icon="spark"></i> Test Ping</button>
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">PACS Core Server Host / IP URL</label>
@@ -5913,7 +6716,7 @@
               </div>
               
               <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color);">
-                <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-bottom:8px;">🔄 On-Demand Study Synchronization</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-bottom:8px;"><i data-icon="refresh"></i> On-Demand Study Synchronization</div>
                 <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
                   <div style="display:flex; align-items:center; gap:6px;">
                     <span style="font-size:11px; color:var(--text-dim);">From:</span>
@@ -5928,7 +6731,7 @@
                   </button>
                 </div>
                 <button class="btn btn-primary" style="font-size:12px; padding:6px 14px; width:100%;" onclick="triggerManualPacsSync(this)">
-                  ⚡ 1-Click Resync Recent (10 Days)
+                  <i data-icon="spark"></i> 1-Click Resync Recent (10 Days)
                 </button>
                 <div id="adminPacsPingStatus" style="font-size:11.5px; margin-top:8px;"></div>
               </div>
@@ -5936,7 +6739,7 @@
 
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🏥</span> Hospital &amp; Department Identity</span>
+                <span><span><i data-icon="hospital"></i></span> Hospital &amp; Department Identity</span>
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">Hospital / Institution Official Name</label>
@@ -5964,7 +6767,7 @@
           <div class="admin-grid-2">
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>⚙️</span> Storage Quota &amp; LRU Eviction Policy</span>
+                <span><span><i data-icon="settings"></i></span> Storage Quota &amp; LRU Eviction Policy</span>
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">Maximum Total Storage Cap (GB)</label>
@@ -5990,10 +6793,10 @@
               </div>
               <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-color);">
                 <button class="btn btn-secondary" style="font-size:12px; flex:1;" onclick="triggerAdminStoragePrune(this)">
-                  🧹 Run LRU Cleanup Now
+                  <i data-icon="trash"></i> Run LRU Cleanup Now
                 </button>
                 <button class="btn btn-secondary" style="font-size:12px; color:#f87171; border-color:rgba(239,68,68,0.3); flex:1;" onclick="triggerAdminClearCache(this)">
-                  🗑️ Purge Temp Report Cache
+                  <i data-icon="trash"></i> Purge Temp Report Cache
                 </button>
               </div>
             </div>
@@ -6001,9 +6804,9 @@
             <!-- MinIO S3 Object Storage Configuration -->
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>📦</span> MinIO S3 Object Storage Gateway</span>
+                <span><span><i data-icon="package"></i></span> MinIO S3 Object Storage Gateway</span>
                 <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px; color:#38bdf8;" onclick="testMinioConnection(this)">
-                  ⚡ Test MinIO
+                  <i data-icon="spark"></i> Test MinIO
                 </button>
               </div>
               <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
@@ -6037,7 +6840,7 @@
                   <label class="admin-form-label">MinIO Secret Key</label>
                   <div style="position:relative;">
                     <input type="password" class="admin-form-input mono" id="adminMinioSecretKey" value="minioadmin" style="padding-right:36px;">
-                    <button type="button" onclick="togglePasswordVisibility('adminMinioSecretKey')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;">👁️</button>
+                    <button type="button" onclick="togglePasswordVisibility('adminMinioSecretKey')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;"><i data-icon="eye"></i></button>
                   </div>
                 </div>
               </div>
@@ -6047,7 +6850,7 @@
             <!-- Storage Breakdown Full Span Card -->
             <div class="admin-card" style="grid-column: 1 / -1;">
               <div class="admin-card-title">
-                <span><span>📊</span> Storage Breakdown &amp; Maintenance</span>
+                <span><span><i data-icon="chart"></i></span> Storage Breakdown &amp; Maintenance</span>
               </div>
               <div style="margin-bottom:16px;">
                 <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
@@ -6061,15 +6864,15 @@
 
               <div style="background:rgba(15,23,42,0.6); border:1px solid var(--border-color); border-radius:6px; padding:12px; font-size:12px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
                 <div>
-                  <span style="color:var(--text-dim); display:block; font-size:11px;">📦 MinIO Raw DICOM Slices:</span>
+                  <span style="color:var(--text-dim); display:block; font-size:11px;"><i data-icon="package"></i> MinIO Raw DICOM Slices:</span>
                   <strong id="adminStorageMinioMb" style="color:#e879f9; font-family:'JetBrains Mono',monospace; font-size:15px;">0 MB</strong>
                 </div>
                 <div>
-                  <span style="color:var(--text-dim); display:block; font-size:11px;">📄 Diagnostic Reports (PDF / DOC):</span>
+                  <span style="color:var(--text-dim); display:block; font-size:11px;"><i data-icon="file"></i> Diagnostic Reports (PDF / DOC):</span>
                   <strong id="adminStorageReportsMb" style="color:#38bdf8; font-family:'JetBrains Mono',monospace; font-size:15px;">0 MB</strong>
                 </div>
                 <div>
-                  <span style="color:var(--text-dim); display:block; font-size:11px;">🖼️ Series Previews &amp; Thumbnails:</span>
+                  <span style="color:var(--text-dim); display:block; font-size:11px;"><i data-icon="image"></i> Series Previews &amp; Thumbnails:</span>
                   <strong id="adminStorageThumbsMb" style="color:#fbbf24; font-family:'JetBrains Mono',monospace; font-size:15px;">0 MB</strong>
                 </div>
               </div>
@@ -6082,7 +6885,7 @@
           <div class="admin-grid-2">
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>⚙️</span> Operational Mode &amp; Safety Routing</span>
+                <span><span><i data-icon="settings"></i></span> Operational Mode &amp; Safety Routing</span>
               </div>
               <div class="admin-switch-row" style="background:rgba(245,158,11,0.06); border-color:rgba(245,158,11,0.3);">
                 <div>
@@ -6116,7 +6919,7 @@
 
               <!-- Quick Direct Test Dispatch Section -->
               <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-color);">
-                <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-bottom:8px;">📱 Instant Custom Test Dispatch</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text-main); margin-bottom:8px;"><i data-icon="phone"></i> Instant Custom Test Dispatch</div>
                 <div style="display:flex; gap:8px;">
                   <input type="text" class="admin-form-input mono" id="adminDirectTestPhone" placeholder="Mobile Number (e.g. 9498094815)" style="flex:1;">
                   <button class="btn btn-secondary" style="color:#34d399; font-size:12px; white-space:nowrap;" onclick="sendCustomWhatsAppTest(this)">
@@ -6129,9 +6932,9 @@
 
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🔑</span> WATI Gateway Credentials &amp; Delivery Policies</span>
+                <span><span><i data-icon="key"></i></span> WATI Gateway Credentials &amp; Delivery Policies</span>
                 <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px; color:#34d399;" onclick="sendAdminFullWhatsAppTest(this)">
-                  📱 1-Click Safe Test
+                  <i data-icon="phone"></i> 1-Click Safe Test
                 </button>
               </div>
               <div class="admin-form-group">
@@ -6146,7 +6949,7 @@
                 <label class="admin-form-label">WATI Access Bearer Token</label>
                 <div style="position:relative;">
                   <input type="password" class="admin-form-input mono" id="adminFullWatiToken" placeholder="Bearer eyJhbGciOiJIUzI1NiIs..." style="padding-right:40px;">
-                  <button type="button" onclick="togglePasswordVisibility('adminFullWatiToken')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;">👁️</button>
+                  <button type="button" onclick="togglePasswordVisibility('adminFullWatiToken')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;"><i data-icon="eye"></i></button>
                 </div>
                 <div class="admin-form-hint">Authentication token provided by the WATI WhatsApp Business account.</div>
               </div>
@@ -6176,7 +6979,7 @@
             <!-- Hospital Logo Manager -->
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🖼️</span> Hospital Logo &amp; Visual Header</span>
+                <span><span><i data-icon="image"></i></span> Hospital Logo &amp; Visual Header</span>
               </div>
               <div class="admin-logo-preview-box" id="adminLogoPreviewBox">
                 <img id="adminReportLogoImg" src="/logo.png" alt="Hospital Official Logo" onerror="this.src='/logo.png'">
@@ -6189,13 +6992,13 @@
               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
                 <input type="file" id="adminLogoFileInput" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="handleAdminLogoFileSelect(this)">
                 <button type="button" class="btn btn-secondary" style="font-size:12px; flex:1;" onclick="document.getElementById('adminLogoFileInput').click()">
-                  📁 Browse Image
+                  <i data-icon="folder"></i> Browse Image
                 </button>
                 <button type="button" class="btn btn-primary" id="btnAdminUploadLogo" style="font-size:12px; flex:1;" onclick="uploadAdminLogo(this)" disabled>
-                  ⬆️ Upload &amp; Apply
+                  <i data-icon="upload"></i> Upload &amp; Apply
                 </button>
                 <button type="button" class="btn btn-secondary" style="font-size:12px;" onclick="resetAdminLogo(this)">
-                  🔄 Reset
+                  <i data-icon="refresh"></i> Reset
                 </button>
               </div>
               <div id="adminLogoUploadStatus" style="font-size:11.5px; margin-top:6px;"></div>
@@ -6204,9 +7007,9 @@
             <!-- Theme Palette & Typography -->
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🎨</span> Theme Palette &amp; Typography</span>
+                <span><span><i data-icon="palette"></i></span> Theme Palette &amp; Typography</span>
                 <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="openSampleReportPreview()">
-                  👁️ Live Report Preview
+                  <i data-icon="eye"></i> Live Report Preview
                 </button>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
@@ -6278,7 +7081,7 @@
             <!-- Bilingual Legal Disclaimer Editor (Full Span) -->
             <div class="admin-card" style="grid-column: 1 / -1;">
               <div class="admin-card-title">
-                <span><span>⚖️</span> Bilingual WhatsApp Legal Disclaimer Editor</span>
+                <span><span><i data-icon="scale"></i></span> Bilingual WhatsApp Legal Disclaimer Editor</span>
               </div>
               <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
                 <div class="admin-form-group">
@@ -6300,9 +7103,9 @@
         <div class="admin-tab-pane" id="adminPaneUsers">
           <div class="admin-card" style="margin-bottom:20px;">
             <div class="admin-card-title">
-              <span><span>👥</span> Hospital Staff &amp; Clinical Accounts (<span id="adminUsersCount">0</span>)</span>
+              <span><span><i data-icon="users"></i></span> Hospital Staff &amp; Clinical Accounts (<span id="adminUsersCount">0</span>)</span>
               <button class="btn btn-primary" style="font-size:12px; padding:6px 14px;" onclick="openCreateUserModal()">
-                ➕ Add New User
+                <i data-icon="plus"></i> Add New User
               </button>
             </div>
             
@@ -6329,7 +7132,7 @@
           <!-- Role Permissions Reference Matrix -->
           <div class="admin-card">
             <div class="admin-card-title">
-              <span><span>🛡️</span> Role-Based Access Control (RBAC) Permissions Matrix</span>
+              <span><span><i data-icon="shield"></i></span> Role-Based Access Control (RBAC) Permissions Matrix</span>
             </div>
             <div style="overflow-x:auto;">
               <table class="admin-user-table" style="font-size:12px;">
@@ -6347,23 +7150,23 @@
                 <tbody>
                   <tr>
                     <td><strong style="color:#fbbf24;">Super Admin</strong></td>
-                    <td>✅ Full</td><td>✅ Full</td><td>✅ Full</td><td>✅ Full</td><td>✅ Full</td><td>✅ Full</td>
+                    <td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td>
                   </tr>
                   <tr>
                     <td><strong style="color:#a855f7;">Radiologist</strong></td>
-                    <td>✅ Full</td><td>✅ Full</td><td>✅ Full</td><td>✅ Full</td><td>❌ No</td><td>❌ No</td>
+                    <td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td>
                   </tr>
                   <tr>
                     <td><strong style="color:#10b981;">Doctor / Physician</strong></td>
-                    <td>✅ Full</td><td>✅ Full</td><td>✅ Full</td><td>❌ No</td><td>❌ No</td><td>❌ No</td>
+                    <td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Full</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td>
                   </tr>
                   <tr>
                     <td><strong style="color:#06b6d4;">Technician</strong></td>
-                    <td>✅ Full</td><td>✅ Quality Check</td><td>❌ No</td><td>❌ No</td><td>❌ No</td><td>❌ No</td>
+                    <td><i data-icon="verified"></i> Full</td><td><i data-icon="verified"></i> Quality Check</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td>
                   </tr>
                   <tr>
                     <td><strong style="color:#94a3b8;">Staff / Reception</strong></td>
-                    <td>✅ Search</td><td>❌ No</td><td>❌ No</td><td>❌ No</td><td>❌ No</td><td>❌ No</td>
+                    <td><i data-icon="verified"></i> Search</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td><td><i data-icon="error"></i> No</td>
                   </tr>
                 </tbody>
               </table>
@@ -6376,7 +7179,7 @@
           <div class="admin-grid-2">
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🔐</span> Session &amp; Access Control Policies</span>
+                <span><span><i data-icon="shieldLock"></i></span> Session &amp; Access Control Policies</span>
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">JWT Token Session Validity (Hours)</label>
@@ -6397,20 +7200,20 @@
 
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🔑</span> Change Administrator Password</span>
+                <span><span><i data-icon="key"></i></span> Change Administrator Password</span>
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">Current Password</label>
                 <div style="position:relative;">
                   <input type="password" class="admin-form-input mono" id="adminCurrentPass" placeholder="Enter current admin password" style="padding-right:36px;">
-                  <button type="button" onclick="togglePasswordVisibility('adminCurrentPass')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;">👁️</button>
+                  <button type="button" onclick="togglePasswordVisibility('adminCurrentPass')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;"><i data-icon="eye"></i></button>
                 </div>
               </div>
               <div class="admin-form-group">
                 <label class="admin-form-label">New Password</label>
                 <div style="position:relative;">
                   <input type="password" class="admin-form-input mono" id="adminNewPass" placeholder="Minimum 4 characters" style="padding-right:36px;">
-                  <button type="button" onclick="togglePasswordVisibility('adminNewPass')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;">👁️</button>
+                  <button type="button" onclick="togglePasswordVisibility('adminNewPass')" style="position:absolute; right:8px; top:8px; background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:13px;"><i data-icon="eye"></i></button>
                 </div>
               </div>
               <div class="admin-form-group">
@@ -6418,7 +7221,7 @@
                 <input type="password" class="admin-form-input mono" id="adminConfirmPass" placeholder="Re-enter new password">
               </div>
               <button class="btn btn-primary" style="width:100%; font-size:13px; padding:10px; margin-top:8px;" onclick="changeAdminPassword(this)">
-                🔒 Update Administrator Password
+                <i data-icon="lock"></i> Update Administrator Password
               </button>
               <div id="adminPassChangeStatus" style="font-size:12px; margin-top:8px;"></div>
             </div>
@@ -6430,13 +7233,13 @@
           <div class="admin-grid-2">
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>🩺</span> Live Microservice Health Checks</span>
+                <span><span><i data-icon="stethoscope"></i></span> Live Microservice Health Checks</span>
                 <div style="display:flex; align-items:center; gap:8px;">
                   <label style="font-size:11px; color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
                     <input type="checkbox" id="adminAutoRefreshLogs" onchange="toggleAdminAutoRefresh(this.checked)" style="accent-color:#10b981;"> Auto (10s)
                   </label>
                   <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="loadAdminDiagnostics(true)">
-                    🔄 Refresh Status
+                    <i data-icon="refresh"></i> Refresh Status
                   </button>
                 </div>
               </div>
@@ -6466,16 +7269,16 @@
 
             <div class="admin-card">
               <div class="admin-card-title">
-                <span><span>📜</span> Live System Audit &amp; Event Logs</span>
+                <span><span><i data-icon="clipboard"></i></span> Live System Audit &amp; Event Logs</span>
                 <div style="display:flex; gap:6px;">
                   <button class="btn btn-secondary" style="font-size:11px; padding:4px 8px;" onclick="exportAdminAuditLogs()" title="Export Audit Logs as JSON">
-                    📥 Export
+                    <i data-icon="download"></i> Export
                   </button>
                   <button class="btn btn-secondary" style="font-size:11px; padding:4px 8px; color:#f87171;" onclick="clearAdminAuditLogs(this)" title="Clear all audit logs">
-                    🗑️ Clear
+                    <i data-icon="trash"></i> Clear
                   </button>
                   <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="loadAdminLogs(true)">
-                    🔄 Refresh
+                    <i data-icon="refresh"></i> Refresh
                   </button>
                 </div>
               </div>
@@ -6493,7 +7296,7 @@
 
               <!-- Log Search Filter Input -->
               <div style="margin-bottom:8px;">
-                <input type="text" id="adminLogSearchInput" placeholder="🔍 Search event details or usernames..." class="admin-form-input mono" style="font-size:11.5px; padding:6px 10px; min-height:34px;" oninput="applyAdminLogSearch()">
+                <input type="text" id="adminLogSearchInput" placeholder="Search event details or usernames..." class="admin-form-input mono" style="font-size:11.5px; padding:6px 10px; min-height:34px;" oninput="applyAdminLogSearch()">
               </div>
 
               <div class="admin-log-console" id="adminLogConsole">
@@ -6511,13 +7314,13 @@
       <div class="modal-card" style="max-width: 520px;">
         <div class="modal-header">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 22px;">👤</span>
+            <span style="font-size: 22px;"><i data-icon="user"></i></span>
             <div>
               <h3>Create Hospital User Account</h3>
               <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Provision a new role-based user for PACS Connect</p>
             </div>
           </div>
-          <button class="btn-icon" onclick="closeCreateUserModal()">&times;</button>
+          <button class="btn-icon" onclick="closeCreateUserModal()" aria-label="Close"><i data-icon="x"></i></button>
         </div>
         <div class="modal-body">
           <div class="admin-form-group">
@@ -6563,13 +7366,13 @@
       <div class="modal-card" style="max-width: 520px;">
         <div class="modal-header">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 22px;">✏️</span>
+            <span style="font-size: 22px;"><i data-icon="edit"></i></span>
             <div>
               <h3>Edit User Account: <span id="editUserTitleUsername" style="color: #fbbf24;"></span></h3>
               <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Update details, role permissions, or reset password</p>
             </div>
           </div>
-          <button class="btn-icon" onclick="closeEditUserModal()">&times;</button>
+          <button class="btn-icon" onclick="closeEditUserModal()" aria-label="Close"><i data-icon="x"></i></button>
         </div>
         <div class="modal-body">
           <input type="hidden" id="editUserId">
@@ -6622,13 +7425,13 @@
       <div class="modal-card" style="max-width: 960px; height: 90vh; display: flex; flex-direction: column;">
         <div class="modal-header">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 22px;">👁️</span>
+            <span style="font-size: 22px;"><i data-icon="eye"></i></span>
             <div>
               <h3>Dynamic Report Template Preview</h3>
               <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Rendered in real-time with your custom colors, disclaimer, and hospital branding</p>
             </div>
           </div>
-          <button class="btn-icon" onclick="closeReportPreviewModal()">&times;</button>
+          <button class="btn-icon" onclick="closeReportPreviewModal()" aria-label="Close"><i data-icon="x"></i></button>
         </div>
         <div class="modal-body" style="flex: 1; padding: 0; overflow: hidden; background: #000;">
           <iframe id="adminReportPreviewFrame" style="width: 100%; height: 100%; border: none; background: #fff;"></iframe>
@@ -6648,20 +7451,20 @@
       <div class="modal-header" style="background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 16px 22px;">
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(16,185,129,0.35);">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M12 8v4l3 3"/></svg>
+            <i data-icon="whatsapp" style="font-size:22px"></i>
           </div>
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #f8fafc;">Bulk WhatsApp Final Report Dispatcher</h3>
               <span id="bulkModalModeBadge" class="badge" style="background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;">LIVE MODE</span>
-              <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;">⏱️ 2s Live Throttle</span>
+              <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;"><i data-icon="timer"></i> 2s Live Throttle</span>
             </div>
             <p style="margin: 3px 0 0; font-size: 12px; color: #94a3b8;">
               Batch send verified diagnostic Final PDF reports via official WhatsApp Business API with real-time live progress.
             </p>
           </div>
         </div>
-        <button class="btn-icon" onclick="closeBulkWhatsAppModal()" style="font-size: 20px; color: #94a3b8; background: transparent; border: none; cursor: pointer;">&times;</button>
+        <button class="btn-icon" onclick="closeBulkWhatsAppModal()" style="font-size: 20px; color: #94a3b8; background: transparent; border: none; cursor: pointer;" aria-label="Close"><i data-icon="x"></i></button>
       </div>
 
       <!-- Modal Body (Scrollable) -->
@@ -6690,7 +7493,7 @@
             <div style="font-size: 22px; font-weight: 700; color: #ef4444; margin-top: 4px;" id="bulkKpiFake">0</div>
           </div>
           <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px; padding: 12px 14px;">
-            <div style="font-size: 11px; color: #fbbf24; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;">🩻 X-Ray (Excluded)</div>
+            <div style="font-size: 11px; color: #fbbf24; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;"><i data-icon="scan"></i> X-Ray (Excluded)</div>
             <div style="font-size: 22px; font-weight: 700; color: #fbbf24; margin-top: 4px;" id="bulkKpiXray">0</div>
           </div>
         </div>
@@ -6708,7 +7511,7 @@
             </label>
             <label style="display: flex; align-items: center; gap: 7px; font-size: 13px; color: #fbbf24; cursor: pointer; user-select: none;">
               <input type="checkbox" id="bulkOptExcludeXray" checked onchange="onBulkFilterChange()" style="accent-color: #f59e0b; width: 16px; height: 16px; cursor: pointer;">
-              <span>🩻 Exclude X-Ray tests (DX, CR)</span>
+              <span><i data-icon="scan"></i> Exclude X-Ray tests (DX, CR)</span>
             </label>
           </div>
           <div style="display: flex; align-items: center; gap: 10px;">
@@ -6741,10 +7544,10 @@
           <!-- Live Metrics & Log Terminal -->
           <div style="display: grid; grid-template-columns: 220px 1fr; gap: 12px; margin-top: 12px;">
             <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #cbd5e1; background: rgba(30, 41, 59, 0.5); padding: 10px; border-radius: 8px;">
-              <div>✅ Sent: <strong id="bulkLiveSent" style="color: #34d399;">0</strong></div>
-              <div>❌ Failed: <strong id="bulkLiveFailed" style="color: #f87171;">0</strong></div>
-              <div>⏳ Remaining: <strong id="bulkLiveRemaining" style="color: #38bdf8;">0</strong></div>
-              <div>⏱️ Live Gap: <strong id="bulkLiveDelayText" style="color: #fbbf24;">2.0s</strong></div>
+              <div><i data-icon="verified"></i> Sent: <strong id="bulkLiveSent" style="color: #34d399;">0</strong></div>
+              <div><i data-icon="error"></i> Failed: <strong id="bulkLiveFailed" style="color: #f87171;">0</strong></div>
+              <div><i data-icon="clock"></i> Remaining: <strong id="bulkLiveRemaining" style="color: #38bdf8;">0</strong></div>
+              <div><i data-icon="timer"></i> Live Gap: <strong id="bulkLiveDelayText" style="color: #fbbf24;">2.0s</strong></div>
             </div>
             <div id="bulkTerminalLog" style="background: #020617; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: #94a3b8; height: 90px; overflow-y: auto; line-height: 1.5;">
               <div style="color: #64748b;">Waiting to launch bulk dispatch...</div>
@@ -6789,10 +7592,10 @@
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <button class="btn btn-secondary" id="btnBulkClose" onclick="closeBulkWhatsAppModal()">Close</button>
-          <button class="btn btn-secondary" id="btnBulkPause" onclick="togglePauseBulkDispatch()" style="display: none; border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;">⏸️ Pause</button>
+          <button class="btn btn-secondary" id="btnBulkPause" onclick="togglePauseBulkDispatch()" style="display: none; border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;"><i data-icon="pause"></i> Pause</button>
           <button class="btn btn-primary" id="btnBulkStart" onclick="startBulkDispatch()" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-color: #10b981; color: white; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-            <span id="btnBulkStartText">🚀 Start Live Bulk Dispatch</span>
+            <i data-icon="send" style="font-size:15px"></i>
+            <span id="btnBulkStartText"><i data-icon="send"></i> Start Live Bulk Dispatch</span>
           </button>
         </div>
       </div>
@@ -6805,7 +7608,7 @@
     <div class="modal-card" style="max-width: 920px; height: 86vh; display: flex; flex-direction: column;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 22px;">📄</span>
+          <span style="font-size: 22px;"><i data-icon="file"></i></span>
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
               <h3 id="reportPatientTitle">Diagnostic Radiology Report</h3>
@@ -6818,19 +7621,19 @@
           <!-- View Mode Toggle: Colorful Modern UI vs Raw PACS PDF -->
           <div style="display: flex; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 2px;">
             <button id="btnViewModern" onclick="switchReportViewMode('modern')" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; background: var(--primary); color: #ffffff;">
-              🎨 Colourful UI
+              <i data-icon="palette"></i> Colourful UI
             </button>
             <button id="btnViewRaw" onclick="switchReportViewMode('raw')" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; background: transparent; color: var(--text-dim);">
-              📄 Raw PACS PDF
+              <i data-icon="file"></i> Raw PACS PDF
             </button>
           </div>
-          <button class="btn-icon" onclick="closeReportModal()">&times;</button>
+          <button class="btn-icon" onclick="closeReportModal()" aria-label="Close"><i data-icon="x"></i></button>
         </div>
       </div>
 
       <!-- Incomplete Draft Alert Banner (Visible only when only Word draft .doc exists) -->
       <div id="reportDraftWarningBanner" style="display: none; padding: 12px 18px; background: rgba(245, 158, 11, 0.15); border-bottom: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; font-size: 12px; align-items: center; gap: 10px;">
-        <span style="font-size: 18px;">⚠️</span>
+        <span style="font-size: 18px;"><i data-icon="alert"></i></span>
         <div style="line-height: 1.4;">
           <strong>Report Incomplete (Draft Word Document Only):</strong> This study only has an unfinalized Word document (<code>.doc</code>) in PACS D:\ drive. WhatsApp delivery to patients is <strong>strictly locked</strong> until the radiologist completes and exports the official <strong>Final PDF (<code>Final_*.pdf</code>)</strong>.
         </div>
@@ -6845,16 +7648,16 @@
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
           <button class="btn btn-secondary" onclick="printReportIframe()" style="display: inline-flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <i data-icon="print" style="font-size:14px"></i>
             Print
           </button>
           <a class="btn btn-primary" id="reportDownloadBtn" href="#" target="_blank" download style="display: inline-flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <i data-icon="download" style="font-size:14px"></i>
             Download PDF
           </a>
           <button class="btn btn-secondary" id="btnReportWhatsApp" onclick="promptSendWhatsApp(event)" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.4); display: inline-flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-            <span id="btnReportWhatsAppText">📲 WhatsApp</span>
+            <i data-icon="whatsapp" style="font-size:14px"></i>
+            <span id="btnReportWhatsAppText"><i data-icon="whatsapp"></i> WhatsApp</span>
           </button>
           <button class="btn btn-secondary" onclick="closeReportModal()">Close</button>
         </div>
@@ -6867,7 +7670,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="modalPatientName">Patient Study Details</h3>
-        <button class="btn-icon" onclick="closeModal()">&times;</button>
+        <button class="btn-icon" onclick="closeModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="modal-body">
         <div class="meta-grid">
@@ -6920,14 +7723,14 @@
       <div class="modal-footer" style="justify-content: space-between;">
         <div>
           <a class="btn btn-secondary" id="modalDicomDownloadBtn" href="#" target="_blank" title="Package study as standard DICOM files">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <i data-icon="download" style="font-size:14px"></i>
             Download DICOM (.zip)
           </a>
         </div>
         <div style="display: flex; gap: 10px;">
           <button class="btn btn-secondary" onclick="closeModal()">Close</button>
           <a class="btn btn-primary" id="modalViewerBtn" href="#" target="_blank">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <i data-icon="external" style="font-size:14px"></i>
             Launch ZeroFootprint Viewer
           </a>
         </div>
@@ -6940,13 +7743,13 @@
     <div class="modal-card" style="max-width: 680px;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 22px;">🍃</span>
+          <span style="font-size: 22px;"><i data-icon="database"></i></span>
           <div>
             <h3>Local MongoDB &amp; Compass Status</h3>
             <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Offline Patient Metadata Storage &bull; pacs_db</p>
           </div>
         </div>
-        <button class="btn-icon" onclick="closeMongoModal()">&times;</button>
+        <button class="btn-icon" onclick="closeMongoModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="modal-body">
         <div class="meta-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
@@ -6993,7 +7796,7 @@
       <div class="modal-footer" style="justify-content: space-between;">
         <div>
           <button class="btn btn-secondary" id="btnSyncMongoTrigger" onclick="triggerMongoSync()" style="display: inline-flex; align-items: center; gap: 6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <i data-icon="refresh" style="font-size:14px"></i>
             Sync Recent PACS to Mongo
           </button>
         </div>
@@ -7009,13 +7812,13 @@
     <div class="modal-card" style="max-width: 680px;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 22px;">📦</span>
+          <span style="font-size: 22px;"><i data-icon="package"></i></span>
           <div>
             <h3>MinIO DICOM Object Storage</h3>
             <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Dedicated Part-10 DICOM Image Store &bull; Port 4013 (API) / Port 5013 (Console)</p>
           </div>
         </div>
-        <button class="btn-icon" onclick="closeMinioModal()">&times;</button>
+        <button class="btn-icon" onclick="closeMinioModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="modal-body">
         <div class="meta-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
@@ -7074,13 +7877,13 @@
     <div class="modal-card" style="max-width: 680px;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 22px;">🛡️</span>
+          <span style="font-size: 22px;"><i data-icon="shield"></i></span>
           <div>
             <h3>100 GB Max Storage Quota &amp; LRU Watchdog</h3>
             <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Strict 100 GB Combined Cap &bull; DICOM (MinIO) + Reports + Previews</p>
           </div>
         </div>
-        <button class="btn-icon" onclick="closeStorageModal()">&times;</button>
+        <button class="btn-icon" onclick="closeStorageModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="modal-body">
         <!-- Progress Bar -->
@@ -7117,15 +7920,15 @@
           <div style="font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 10px;">Storage Breakdown:</div>
           <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px;">
-              <span style="color: var(--text-dim);">📦 MinIO Part-10 DICOM Slices (Port 4013):</span>
+              <span style="color: var(--text-dim);"><i data-icon="package"></i> MinIO Part-10 DICOM Slices (Port 4013):</span>
               <strong id="quotaMinioDicomMb" style="color: #e879f9; font-family: 'JetBrains Mono', monospace;">0.00 MB</strong>
             </div>
             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 4px;">
-              <span style="color: var(--text-dim);">📄 Diagnostic Reports (PDF / DOC):</span>
+              <span style="color: var(--text-dim);"><i data-icon="file"></i> Diagnostic Reports (PDF / DOC):</span>
               <strong id="quotaReportMb" style="color: #38bdf8; font-family: 'JetBrains Mono', monospace;">0.00 MB</strong>
             </div>
             <div style="display: flex; justify-content: space-between; padding-bottom: 2px;">
-              <span style="color: var(--text-dim);">🖼️ Series Previews &amp; Thumbnails:</span>
+              <span style="color: var(--text-dim);"><i data-icon="image"></i> Series Previews &amp; Thumbnails:</span>
               <strong id="quotaThumbMb" style="color: #fbbf24; font-family: 'JetBrains Mono', monospace;">0.00 MB</strong>
             </div>
           </div>
@@ -7142,7 +7945,7 @@
       </div>
       <div class="modal-footer" style="justify-content: space-between;">
         <button class="btn btn-secondary" onclick="triggerStoragePrune()" id="btnPruneStorage" style="font-size: 12px;">
-          🧹 Run LRU Cleanup Now
+          <i data-icon="trash"></i> Run LRU Cleanup Now
         </button>
         <button class="btn btn-primary" onclick="closeStorageModal()">Done</button>
       </div>
@@ -7154,28 +7957,28 @@
     <div class="modal-card" style="max-width: 740px; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">⚙️</span>
+          <span style="font-size: 24px;"><i data-icon="settings"></i></span>
           <div>
             <h3>WhatsApp Gateway &amp; Advanced Settings Control</h3>
             <p style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">WATI Business API &bull; Dynamic Templates &bull; Auto-Retry Worker &bull; Strict Final PDF Guard</p>
           </div>
         </div>
-        <button class="btn-icon" onclick="closeWhatsAppModal()">&times;</button>
+        <button class="btn-icon" onclick="closeWhatsAppModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
 
       <!-- Settings Navigation Subtabs -->
       <div style="display: flex; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.15); padding: 0 16px;">
         <button class="wm-settings-tab-btn active" id="wmSetTabRoutingBtn" onclick="switchWmSettingsTab('routing')">
-          🧪 Safe Mode &amp; Routing
+          <i data-icon="flask"></i> Safe Mode &amp; Routing
         </button>
         <button class="wm-settings-tab-btn" id="wmSetTabRetryBtn" onclick="switchWmSettingsTab('retry')">
-          🔄 Auto-Retry Engine
+          <i data-icon="refresh"></i> Auto-Retry Engine
         </button>
         <button class="wm-settings-tab-btn" id="wmSetTabWatiBtn" onclick="switchWmSettingsTab('wati')">
-          🔑 WATI &amp; Templates
+          <i data-icon="key"></i> WATI &amp; Templates
         </button>
         <button class="wm-settings-tab-btn" id="wmSetTabTestBtn" onclick="switchWmSettingsTab('test')">
-          ⚡ Receipts &amp; Test Dispatch
+          <i data-icon="spark"></i> Receipts &amp; Test Dispatch
         </button>
       </div>
 
@@ -7186,7 +7989,7 @@
           <div id="whatsappModeBanner" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);">
             <div style="flex: 1; padding-right: 12px;">
               <div style="font-weight: 700; color: #fbbf24; font-size: 13px; display: flex; align-items: center; gap: 8px;">
-                <span id="whatsappModeIcon">🧪</span>
+                <span id="whatsappModeIcon"><i data-icon="flask"></i></span>
                 <span id="whatsappModeTitle">TEST MODE ACTIVE (SAFE SANDBOX)</span>
               </div>
               <div id="whatsappModeDesc" style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">
@@ -7195,10 +7998,10 @@
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
               <button id="btnModeTest" onclick="setWhatsAppMode(true)" class="btn btn-secondary" style="padding: 7px 12px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                <span>🧪</span> Test Mode
+                <span><i data-icon="flask"></i></span> Test Mode
               </button>
               <button id="btnModeLive" onclick="setWhatsAppMode(false)" class="btn btn-secondary" style="padding: 7px 12px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
-                <span>🚀</span> Live Mode
+                <span><i data-icon="send"></i></span> Live Mode
               </button>
             </div>
           </div>
@@ -7234,7 +8037,7 @@
             <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer;">
               <div>
                 <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
-                  <span>🩻</span> Exclude X-Ray Tests from WhatsApp Dispatch
+                  <span><i data-icon="scan"></i></span> Exclude X-Ray Tests from WhatsApp Dispatch
                 </div>
                 <div style="font-size: 11.5px; color: var(--text-dim); margin-top: 2px;">When enabled, X-Ray examinations (DX, CR, XA, MG) will not be sent to patients via WhatsApp (both auto-send and manual dispatches).</div>
               </div>
@@ -7248,7 +8051,7 @@
           <div style="background: var(--bg-card-hover); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
               <div style="font-size: 13px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px;">
-                <span>🔄 Background Auto-Retry Engine:</span>
+                <span><i data-icon="refresh"></i> Background Auto-Retry Engine:</span>
               </div>
               <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; cursor: pointer; color: #34d399;">
                 <input type="checkbox" id="adminAutoRetryEnabled" checked style="cursor: pointer; accent-color: #10b981;">
@@ -7288,7 +8091,7 @@
               <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Trigger immediate execution of the background retry worker right now.</div>
             </div>
             <button class="btn btn-secondary" id="btnRunAutoRetryNow" onclick="runAutoRetryNow(this)" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); padding: 6px 14px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
-              <span>⚡ Run Scan Now</span>
+              <span><i data-icon="spark"></i> Run Scan Now</span>
             </button>
           </div>
         </div>
@@ -7311,7 +8114,7 @@
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div class="meta-title">Active Meta Message Template</div>
                 <button type="button" onclick="loadWatiTemplates(true)" style="background: none; border: none; color: var(--accent-cyan); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                  <span>🔄 Refresh from WATI</span>
+                  <span><i data-icon="refresh"></i> Refresh from WATI</span>
                 </button>
               </div>
               <div style="display: flex; gap: 8px; margin-top: 4px;">
@@ -7337,17 +8140,17 @@
           <div style="background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <div style="font-size: 12.5px; font-weight: 700; color: var(--accent-emerald);">Sync Live WATI Receipts</div>
-              <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Pulls carrier delivery (✓✓) and patient read confirmation (👁️) from WATI API.</div>
+              <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Pulls carrier delivery (<i data-icon="checks"></i>) and patient read confirmation (<i data-icon="eye"></i>) from WATI API.</div>
             </div>
             <button class="btn btn-secondary" onclick="syncWhatsAppWithWati(this)" style="color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.4); padding: 6px 14px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
-              <span>⚡ Sync Receipts Now</span>
+              <span><i data-icon="spark"></i> Sync Receipts Now</span>
             </button>
           </div>
 
           <!-- Strict Guard Box -->
           <div style="background: var(--bg-card-hover); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px;">
             <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
-              <span>🛡️ Strict Final PDF Policy Guard:</span>
+              <span><i data-icon="shield"></i> Strict Final PDF Policy Guard:</span>
               <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3);">ENFORCED</span>
             </div>
             <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.5;">
@@ -7364,7 +8167,7 @@
             </div>
             <div style="text-align: right;">
               <button class="btn btn-secondary" id="btnAdminTestSend" style="color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.4); padding: 7px 16px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;" onclick="sendAdminWhatsAppTest()">
-                <span>🚀 Send Test Final PDF</span>
+                <span><i data-icon="send"></i> Send Test Final PDF</span>
               </button>
             </div>
           </div>
@@ -7377,7 +8180,7 @@
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-secondary" onclick="closeWhatsAppModal()">Close</button>
           <button class="btn btn-primary" onclick="saveWhatsAppAdvancedConfig()" style="font-weight: 700; padding: 7px 18px; display: inline-flex; align-items: center; gap: 6px;">
-            <span>💾 Save All Settings</span>
+            <span><i data-icon="save"></i> Save All Settings</span>
           </button>
         </div>
       </div>
@@ -7389,13 +8192,13 @@
     <div class="modal-card" style="max-width: 680px;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 22px;">📲</span>
+          <span style="font-size: 22px;"><i data-icon="whatsapp"></i></span>
           <div>
             <h3 id="wmAuditModalTitle">WhatsApp Dispatch Audit Trail</h3>
             <p id="wmAuditModalSubtitle" style="font-size: 12px; color: var(--text-dim); margin-top: 2px;">Delivery verification &amp; carrier confirmation log</p>
           </div>
         </div>
-        <button class="btn-icon" onclick="closeWhatsAppAuditModal()">&times;</button>
+        <button class="btn-icon" onclick="closeWhatsAppAuditModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="modal-body" id="wmAuditModalBody" style="padding: 18px 22px;">
         <!-- Dynamic audit content -->
@@ -7963,11 +8766,11 @@
       const toggleBtn = document.getElementById('themeToggleBtn');
       if (toggleBtn) {
         if (activeTheme === 'dark') {
-          toggleBtn.innerHTML = '☀️';
+          toggleBtn.innerHTML = '<i data-icon="sun"></i>';
           toggleBtn.title = 'Switch to Light Theme (Currently Dark Mode)';
           toggleBtn.setAttribute('aria-label', 'Switch to Light Theme');
         } else {
-          toggleBtn.innerHTML = '🌙';
+          toggleBtn.innerHTML = '<i data-icon="moon"></i>';
           toggleBtn.title = 'Switch to Dark Theme (Currently Light Mode)';
           toggleBtn.setAttribute('aria-label', 'Switch to Dark Theme');
         }
@@ -8947,7 +9750,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="9" style="text-align: center; padding: 50px 20px; color: var(--text-muted);">
-              <div style="font-size: 32px; margin-bottom: 10px;">📭</div>
+              <div style="font-size: 32px; margin-bottom: 10px;"><i data-icon="inbox"></i></div>
               <div style="font-weight: 600; font-size: 14px; color: var(--text-main); margin-bottom: 4px;">No WhatsApp Message Dispatches Found</div>
               <div style="font-size: 12px; max-width: 420px; margin: 0 auto;">No messages matched your current filters. Dispatches initiated from the Worklist or the Test Send tool will appear here in real time.</div>
             </td>
@@ -8982,7 +9785,7 @@
         if (st === 'READ') {
           pipelineHtml = `
             <div class="pipeline-stepper" title="Sent -> Delivered -> Read on ${item.readAt ? new Date(item.readAt).toLocaleTimeString() : 'verified'}">
-              <span class="pipe-step step-sent active">Sent ●</span>
+              <span class="pipe-step step-sent active"><i data-icon="send"></i> Sent</span>
               <span class="pipe-arrow">&rarr;</span>
               <span class="pipe-step step-delivered active">Delivered ✓✓</span>
               <span class="pipe-arrow">&rarr;</span>
@@ -8992,7 +9795,7 @@
         } else if (st === 'DELIVERED') {
           pipelineHtml = `
             <div class="pipeline-stepper" title="Sent -> Delivered to device on ${item.deliveredAt ? new Date(item.deliveredAt).toLocaleTimeString() : 'verified'}">
-              <span class="pipe-step step-sent active">Sent ●</span>
+              <span class="pipe-step step-sent active"><i data-icon="send"></i> Sent</span>
               <span class="pipe-arrow">&rarr;</span>
               <span class="pipe-step step-delivered active">Delivered ✓✓</span>
               <span class="pipe-arrow">&rarr;</span>
@@ -9002,7 +9805,7 @@
         } else if (st === 'SENT') {
           pipelineHtml = `
             <div class="pipeline-stepper" title="Dispatched via gateway, awaiting device delivery">
-              <span class="pipe-step step-sent active">Sent ●</span>
+              <span class="pipe-step step-sent active"><i data-icon="send"></i> Sent</span>
               <span class="pipe-arrow">&rarr;</span>
               <span class="pipe-step step-delivered">Delivered</span>
               <span class="pipe-arrow">&rarr;</span>
@@ -9145,7 +9948,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="7" style="text-align: center; padding: 50px 20px; color: var(--text-muted);">
-              <div style="font-size: 32px; margin-bottom: 10px;">👤</div>
+              <div style="font-size: 32px; margin-bottom: 10px;"><i data-icon="user"></i></div>
               <div style="font-weight: 600; font-size: 14px; color: var(--text-main);">No Patients Found</div>
               <div style="font-size: 12px; margin-top: 4px;">No patient records matched the active date preset or filters.</div>
             </td>
@@ -9168,7 +9971,7 @@
         } else if (st === 'DELIVERED') {
           statusBadge = `<span class="pipe-step step-delivered active" style="font-size: 11px; padding: 3px 8px;">Delivered ✓✓ (On Device)</span>`;
         } else if (st === 'SENT') {
-          statusBadge = `<span class="pipe-step step-sent active" style="font-size: 11px; padding: 3px 8px;">Sent ● (In Transit)</span>`;
+          statusBadge = `<span class="pipe-step step-sent active" style="font-size: 11px; padding: 3px 8px;">${UI.html('send')} Sent (In Transit)</span>`;
         } else {
           statusBadge = `<span class="pipe-step step-failed active" style="font-size: 11px; padding: 3px 8px;">⚠️ Has Failed Tests</span>`;
         }
@@ -9237,7 +10040,7 @@
       if (!patientList || patientList.length === 0) {
         container.innerHTML = `
           <div style="text-align: center; padding: 50px 20px; background: var(--bg-card); border-radius: var(--radius-md); border: 1px solid var(--border-color); color: var(--text-muted);">
-            <div style="font-size: 32px; margin-bottom: 10px;">🗂️</div>
+            <div style="font-size: 32px; margin-bottom: 10px;"><i data-icon="layers"></i></div>
             <div style="font-weight: 600; font-size: 14px; color: var(--text-main);">No Patient Groups Found</div>
             <div style="font-size: 12px; margin-top: 4px;">No patients match current filters or date range.</div>
           </div>
@@ -9274,7 +10077,7 @@
         if (st === 'READ') {
           overallStepper = `
             <div class="pipeline-stepper" title="All examinations verified read by patient">
-              <span class="pipe-step step-sent active">Sent ●</span>
+              <span class="pipe-step step-sent active"><i data-icon="send"></i> Sent</span>
               <span class="pipe-arrow">&rarr;</span>
               <span class="pipe-step step-delivered active">Delivered ✓✓</span>
               <span class="pipe-arrow">&rarr;</span>
@@ -9284,7 +10087,7 @@
         } else if (st === 'DELIVERED') {
           overallStepper = `
             <div class="pipeline-stepper" title="Examinations delivered to device">
-              <span class="pipe-step step-sent active">Sent ●</span>
+              <span class="pipe-step step-sent active"><i data-icon="send"></i> Sent</span>
               <span class="pipe-arrow">&rarr;</span>
               <span class="pipe-step step-delivered active">Delivered ✓✓</span>
               <span class="pipe-arrow">&rarr;</span>
@@ -9294,7 +10097,7 @@
         } else if (st === 'SENT') {
           overallStepper = `
             <div class="pipeline-stepper">
-              <span class="pipe-step step-sent active">Sent ●</span>
+              <span class="pipe-step step-sent active"><i data-icon="send"></i> Sent</span>
               <span class="pipe-arrow">&rarr;</span>
               <span class="pipe-step step-delivered">Delivered</span>
               <span class="pipe-arrow">&rarr;</span>
@@ -9328,7 +10131,7 @@
           } else if (tStatus === 'DELIVERED') {
             tPipe = `<span class="pipe-step step-delivered active" style="font-size: 10px; padding: 2px 6px;">Delivered ✓✓ (${t.deliveredAt ? new Date(t.deliveredAt).toLocaleTimeString() : 'verified'})</span>`;
           } else if (tStatus === 'SENT') {
-            tPipe = `<span class="pipe-step step-sent active" style="font-size: 10px; padding: 2px 6px;">Sent ● (In Transit)</span>`;
+            tPipe = `<span class="pipe-step step-sent active" style="font-size: 10px; padding: 2px 6px;">${UI.html('send')} Sent (In Transit)</span>`;
           } else {
             tPipe = `<span class="pipe-step step-failed active" style="font-size: 10px; padding: 2px 6px;">⚠️ FAILED (${t.retryCount || 0}x retried)</span>`;
           }
@@ -11010,7 +11813,7 @@
         <div style="padding: 12px 20px 8px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.5px;">Series Filmstrip Preview (${seriesList.length} Series)</span>
-            <a href="${viewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" style="font-size: 11px; color: var(--accent-cyan); text-decoration: none; font-weight: 600;">Open All in ZeroFootprint Viewer &rarr;</a>
+            <a href="${viewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" style="font-size: 11px; color: var(--accent-cyan); text-decoration: none; font-weight: 600;">Open All in ZeroFootprint Viewer <i data-icon="arrow"></i></a>
           </div>
           <div class="filmstrip-wrap">
             ${cardsHtml}
@@ -11430,7 +12233,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="6" style="text-align: center; padding: 35px; color: #94a3b8;">
-              <div style="font-size: 28px; margin-bottom: 8px;">📄</div>
+              <div style="font-size: 28px; margin-bottom: 8px;"><i data-icon="file"></i></div>
               <strong style="color: #f8fafc;">No Finalized PDF Reports Found</strong>
               <p style="font-size: 12px; margin-top: 4px; color: #64748b;">Only studies with completed, signed Final PDFs (Final_*.pdf) can be dispatched via WhatsApp.</p>
             </td>
@@ -11767,7 +12570,7 @@
       document.getElementById('bulkProgressSection').style.display = 'block';
       document.getElementById('btnBulkStart').style.display = 'none';
       document.getElementById('btnBulkPause').style.display = 'inline-flex';
-      document.getElementById('btnBulkPause').textContent = '⏸️ Pause';
+      document.getElementById('btnBulkPause').innerHTML = '<i data-icon="pause"></i> Pause';
       document.getElementById('btnBulkClose').disabled = true;
 
       const logBox = document.getElementById('bulkTerminalLog');
@@ -11884,7 +12687,7 @@
       bulkSendingState.isPaused = !bulkSendingState.isPaused;
       const btn = document.getElementById('btnBulkPause');
       if (btn) {
-        btn.textContent = bulkSendingState.isPaused ? '▶️ Resume' : '⏸️ Pause';
+        btn.innerHTML = bulkSendingState.isPaused ? '<i data-icon="play"></i> Resume' : '<i data-icon="pause"></i> Pause';
         btn.style.color = bulkSendingState.isPaused ? '#34d399' : '#fbbf24';
       }
       appendBulkLog(`[${new Date().toLocaleTimeString()}] ${bulkSendingState.isPaused ? '⏸️ Dispatch PAUSED' : '▶️ Dispatch RESUMED'}`);
@@ -12568,7 +13371,7 @@
         <div style="padding: 12px 20px 8px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
             <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.5px;">Series Filmstrip Preview (${seriesList.length} Series)</span>
-            <a href="${fullViewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" style="font-size: 11px; color: var(--accent-cyan); text-decoration: none; font-weight: 600;">Open All in ZeroFootprint Viewer &rarr;</a>
+            <a href="${fullViewerUrl}" target="_blank" onclick="triggerViewerKeepalive()" style="font-size: 11px; color: var(--accent-cyan); text-decoration: none; font-weight: 600;">Open All in ZeroFootprint Viewer <i data-icon="arrow"></i></a>
           </div>
           <div class="filmstrip-wrap">
             ${cardsHtml}
