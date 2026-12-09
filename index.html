@@ -5059,8 +5059,8 @@ input:focus, select:focus, textarea:focus {
 
   .app-nav-tab {
     min-width: 132px;
-    min-height: 44px;
-    padding: 9px 16px;
+    min-height: 48px;
+    padding: 13px 16px;
     gap: 8px;
     border-radius: 14px;
     border-left: none;
@@ -5104,7 +5104,7 @@ input:focus, select:focus, textarea:focus {
   }
 
   [data-theme] .service-menu-item {
-    padding: 11px 12px;
+    padding: 14px 13px;
     gap: 12px;
     border-radius: 12px;
     background: var(--bg-primary);
@@ -5270,6 +5270,16 @@ input:focus, select:focus, textarea:focus {
 
   [data-theme="light"] .demo-roles-panel .demo-role-pill {
     filter: brightness(0.72) saturate(1.15);
+  }
+
+  /* ---- Header status zone (WhatsApp badge + Systems menu) is admin-only ----
+        Hidden unless the page is opened with ?admin=1 in the URL. */
+  .header-center-zone {
+    display: none;
+  }
+
+  body.admin-status-zone .header-center-zone {
+    display: flex;
   }
 
   /* ---- Responsive: keep the breathing room on small screens ---- */
@@ -8560,6 +8570,21 @@ input:focus, select:focus, textarea:focus {
       if (menu) menu.classList.remove('active');
       if (widget) widget.classList.remove('open');
     }
+
+    // Header status zone (WhatsApp badge + Systems dropdown) is admin-only:
+    // shown only when the page is opened with ?admin=1 in the URL.
+    function applyAdminStatusZoneGate() {
+      let isAdminUrl = false;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const value = (params.get('admin') || '').toLowerCase();
+        isAdminUrl = value === '1' || value === 'true' || value === 'yes';
+      } catch (e) {
+        isAdminUrl = false;
+      }
+      document.body.classList.toggle('admin-status-zone', isAdminUrl);
+    }
+    applyAdminStatusZoneGate();
 
     // Infrastructure Services Dropdown Controls
     function toggleServicesDropdown(event) {
