@@ -51,3 +51,9 @@ ehthumbs.db
 *.swp
 *.swo
 *~
+
+# Local scratch data, reports and one-off exports
+UI/
+check/
+exports/
+/image.png
