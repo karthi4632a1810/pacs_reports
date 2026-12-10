@@ -5093,7 +5093,9 @@ input:focus, select:focus, textarea:focus {
 
   .app-nav-tab .nav-label {
     /* Right padding keeps the count pill clear of the last letter. */
-    padding: 0 5px 0 4px;
+    padding: 6px 10px 6px 14px;
+    font-weight: inherit;
+    border-radius: 100vw;
   }
 
   .app-nav-tab .icon {
@@ -5105,10 +5107,18 @@ input:focus, select:focus, textarea:focus {
   .app-nav-tab.active:not(:first-of-type),
   [data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
     color: #ffffff;
-    background: transparent;
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
     border-radius: 9999px;
     box-shadow: none;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Once the sliding pill is positioned, the active tab defers to it. */
+  .app-nav-tabs.nav-slider-ready .app-nav-tab.active,
+  [data-theme="dark"] .app-nav-tabs.nav-slider-ready .app-nav-tab.active,
+  .app-nav-tabs.nav-slider-ready .app-nav-tab.active:not(:first-of-type),
+  [data-theme="dark"] .app-nav-tabs.nav-slider-ready .app-nav-tab.active:not(:first-of-type) {
+    background: transparent;
   }
 
   /* Services dropdown */
@@ -5319,6 +5329,17 @@ input:focus, select:focus, textarea:focus {
     [data-theme] .user-dropdown-menu { width: min(340px, calc(100vw - 24px)); padding: 14px; }
     [data-theme] .services-dropdown-menu { padding: 12px; }
     [data-theme] .auth-login-card { border-radius: 20px; }
+  }
+
+  /* Section heading icons */
+  .chart-title,
+  .a-card-title,
+  .menu-section-title,
+  .modal-header h3,
+  .telemetry-card-head > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 7px;
   }
   </style>
 </head>
@@ -5564,7 +5585,7 @@ input:focus, select:focus, textarea:focus {
               <div class="menu-user-email" id="menuUserEmail">email@domain.com</div>
             </div>
             <div class="user-menu-roles-section">
-              <div class="menu-section-title">Active Role &amp; Permissions</div>
+              <div class="menu-section-title"><i data-icon="shield"></i> Active Role &amp; Permissions</div>
               <div class="perm-list" id="menuPermList"></div>
             </div>
             <div class="user-menu-switch-section">
@@ -5772,6 +5793,7 @@ input:focus, select:focus, textarea:focus {
     <div class="table-container">
       <div class="table-header-bar">
         <div class="table-title">
+          <i data-icon="worklist"></i>
           <span>Studies Worklist</span>
           <span class="result-count-badge" id="resultsCount">0 Studies</span>
         </div>
@@ -6011,7 +6033,8 @@ input:focus, select:focus, textarea:focus {
       <div class="table-container">
         <div class="table-header-bar">
           <div class="table-title">
-            <span>Query Results</span>
+            <i data-icon="search"></i>
+          <span>Query Results</span>
             <span class="result-count-badge" id="advResultsCount">0 Studies</span>
           </div>
           <div class="table-actions">
@@ -6091,22 +6114,22 @@ input:focus, select:focus, textarea:focus {
       <!-- Analytics KPI Metric Cards -->
       <div class="analytics-kpi-grid">
         <div class="analytics-card">
-          <div class="a-card-title">Analyzed Studies</div>
+          <div class="a-card-title"><i data-icon="worklist"></i> Analyzed Studies</div>
           <div class="a-card-val" id="aKpiStudies">0</div>
           <div class="a-card-sub" id="aKpiStudiesSub">Across all imaging modalities</div>
         </div>
         <div class="analytics-card">
-          <div class="a-card-title">Total Image Slices</div>
+          <div class="a-card-title"><i data-icon="layers"></i> Total Image Slices</div>
           <div class="a-card-val" id="aKpiImages" style="color: #38bdf8;">0</div>
           <div class="a-card-sub" id="aKpiImagesSub">PACS DICOM instance objects</div>
         </div>
         <div class="analytics-card">
-          <div class="a-card-title">Primary Slice Generator</div>
+          <div class="a-card-title"><i data-icon="scan"></i> Primary Slice Generator</div>
           <div class="a-card-val" id="aKpiHeavyMod" style="color: #f59e0b;">-</div>
           <div class="a-card-sub" id="aKpiHeavyModSub">Highest slice intensity</div>
         </div>
         <div class="analytics-card">
-          <div class="a-card-title">Diagnostic Verification</div>
+          <div class="a-card-title"><i data-icon="verified"></i> Diagnostic Verification</div>
           <div class="a-card-val" id="aKpiSignRate" style="color: #34d399;">0%</div>
           <div class="a-card-sub" id="aKpiSignRateSub">Signed &amp; finalized reports</div>
         </div>
@@ -6118,7 +6141,7 @@ input:focus, select:focus, textarea:focus {
         <div class="chart-panel">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Modality Volume vs Image Slices</h3>
+              <h3 class="chart-title"><i data-icon="chart"></i> Modality Volume vs Image Slices</h3>
               <p class="chart-sub">Compares study count against total DICOM image slice volume</p>
             </div>
             <span class="chart-tag">Modality Distribution</span>
@@ -6132,7 +6155,7 @@ input:focus, select:focus, textarea:focus {
         <div class="chart-panel">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">DICOM Image Slice Share (%)</h3>
+              <h3 class="chart-title"><i data-icon="layers"></i> DICOM Image Slice Share (%)</h3>
               <p class="chart-sub">PACS archive storage and network bandwidth impact</p>
             </div>
             <span class="chart-tag">Storage Pool</span>
@@ -6146,7 +6169,7 @@ input:focus, select:focus, textarea:focus {
         <div class="chart-panel chart-panel-full">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Hourly Exam Acquisition Timeline</h3>
+              <h3 class="chart-title"><i data-icon="clock"></i> Hourly Exam Acquisition Timeline</h3>
               <p class="chart-sub">Department patient throughput &amp; peak rush distribution across 24 hours</p>
             </div>
             <span class="chart-tag">Hourly Influx</span>
@@ -6160,7 +6183,7 @@ input:focus, select:focus, textarea:focus {
         <div class="chart-panel chart-panel-full">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Reporting Status by Modality</h3>
+              <h3 class="chart-title"><i data-icon="verified"></i> Reporting Status by Modality</h3>
               <p class="chart-sub">Verification rate (NEW vs READ vs FINAL) for each imaging modality</p>
             </div>
             <span class="chart-tag">Workload Status</span>
@@ -6175,7 +6198,8 @@ input:focus, select:focus, textarea:focus {
       <div class="table-container" style="margin-top: 10px;">
         <div class="table-header-bar">
           <div class="table-title">
-            <span>Modality Performance &amp; Image Slice Metrics</span>
+            <i data-icon="chart"></i>
+          <span>Modality Performance &amp; Image Slice Metrics</span>
             <span class="result-count-badge" id="analyticsModCountBadge">0 Modalities</span>
           </div>
         </div>
@@ -6323,7 +6347,7 @@ input:focus, select:focus, textarea:focus {
           <div class="wm-analytics-card-3d">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
               <div>
-                <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);">Delivery Pipeline Funnel</h4>
+                <h4 class="chart-title" style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);"><i data-icon="filter"></i> Delivery Pipeline Funnel</h4>
                 <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-dim);">Sent &rarr; Delivered &rarr; Read &rarr; Failed Share</p>
               </div>
               <span style="font-size: 11px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.15); padding: 2px 8px; border-radius: 4px;" id="wmChartDeliveredRateBadge">0% Delivery</span>
@@ -6337,7 +6361,7 @@ input:focus, select:focus, textarea:focus {
           <div class="wm-analytics-card-3d" style="grid-column: span 1;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
               <div>
-                <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);">Daily Delivery &amp; Patient Engagement</h4>
+                <h4 class="chart-title" style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);"><i data-icon="calendar"></i> Daily Delivery &amp; Patient Engagement</h4>
                 <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-dim);">Dispatched vs Delivered vs Read curves over time</p>
               </div>
               <span style="font-size: 11px; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 2px 8px; border-radius: 4px;">Activity Timeline</span>
@@ -6351,7 +6375,7 @@ input:focus, select:focus, textarea:focus {
           <div class="wm-analytics-card-3d">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
               <div>
-                <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);">Modality Volume &amp; Delivery Rate</h4>
+                <h4 class="chart-title" style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);"><i data-icon="chart"></i> Modality Volume &amp; Delivery Rate</h4>
                 <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-dim);">CT, MR, CR/XR, DX, US examination performance</p>
               </div>
               <span style="font-size: 11px; font-weight: 700; color: #c084fc; background: rgba(192, 132, 252, 0.15); padding: 2px 8px; border-radius: 4px;">Modality Comparison</span>
@@ -6365,7 +6389,7 @@ input:focus, select:focus, textarea:focus {
           <div class="wm-analytics-card-3d">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
               <div>
-                <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);">Patient Engagement Latency</h4>
+                <h4 class="chart-title" style="margin: 0; font-size: 13px; font-weight: 700; color: var(--text-main);"><i data-icon="timer"></i> Patient Engagement Latency</h4>
                 <p style="margin: 2px 0 0; font-size: 11px; color: var(--text-dim);">Time elapsed from dispatch to patient opening report</p>
               </div>
               <span style="font-size: 11px; font-weight: 700; color: #22d3ee; background: rgba(6, 182, 212, 0.15); padding: 2px 8px; border-radius: 4px;" id="wmChartReadRateBadge">0% Read</span>
@@ -6381,42 +6405,42 @@ input:focus, select:focus, textarea:focus {
       <div class="analytics-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px;">
         <!-- Card 1: Total Patients -->
         <div class="analytics-card" style="border-left: 3px solid #818cf8;">
-          <div class="a-card-title">Total Patients</div>
+          <div class="a-card-title"><i data-icon="users"></i> Total Patients</div>
           <div class="a-card-val" id="wmKpiPatients" style="color: #a5b4fc;">0</div>
           <div class="a-card-sub" id="wmKpiPatientsSub">Unique UHID / Patient records</div>
         </div>
 
         <!-- Card 2: Total Tests -->
         <div class="analytics-card" style="border-left: 3px solid #38bdf8;">
-          <div class="a-card-title">Total Tests Performed</div>
+          <div class="a-card-title"><i data-icon="clipboard"></i> Total Tests Performed</div>
           <div class="a-card-val" id="wmKpiTotal" style="color: var(--text-main);">0</div>
           <div class="a-card-sub" id="wmKpiTotalSub">CT, MR, CR, DX, US examinations</div>
         </div>
 
         <!-- Card 3: WhatsApp Sent -->
         <div class="analytics-card" style="border-left: 3px solid #f59e0b;">
-          <div class="a-card-title">WhatsApp Sent (<i data-icon="check"></i>)</div>
+          <div class="a-card-title"><i data-icon="send"></i> WhatsApp Sent</div>
           <div class="a-card-val" id="wmKpiSent" style="color: #fbbf24;">0</div>
           <div class="a-card-sub" id="wmKpiSentSub">In transit / awaiting device delivery</div>
         </div>
 
         <!-- Card 4: WhatsApp Delivered -->
         <div class="analytics-card" style="border-left: 3px solid #10b981;">
-          <div class="a-card-title">WhatsApp Delivered (<i data-icon="checks"></i>)</div>
+          <div class="a-card-title"><i data-icon="checks"></i> WhatsApp Delivered</div>
           <div class="a-card-val" id="wmKpiDelivered" style="color: #34d399;">0</div>
           <div class="a-card-sub" id="wmKpiDeliveredRate">0% delivery rate</div>
         </div>
 
         <!-- Card 5: WhatsApp Read -->
         <div class="analytics-card" style="border-left: 3px solid #06b6d4;">
-          <div class="a-card-title">WhatsApp Read (<i data-icon="eye"></i>)</div>
+          <div class="a-card-title"><i data-icon="eye"></i> WhatsApp Read</div>
           <div class="a-card-val" id="wmKpiRead" style="color: #22d3ee;">0</div>
           <div class="a-card-sub" id="wmKpiReadRate">0% read confirmation</div>
         </div>
 
         <!-- Card 6: Failed / Blocked -->
         <div class="analytics-card" style="border-left: 3px solid #ef4444;">
-          <div class="a-card-title">Failed / Blocked</div>
+          <div class="a-card-title"><i data-icon="alert"></i> Failed / Blocked</div>
           <div class="a-card-val" id="wmKpiFailed" style="color: #f87171;">0</div>
           <div class="a-card-sub" id="wmKpiFailedSub">0 errors recorded</div>
         </div>
@@ -6651,7 +6675,7 @@ input:focus, select:focus, textarea:focus {
         <div class="telemetry-grid">
           <div class="telemetry-card">
             <div class="telemetry-card-head">
-              <span>PACS Server Core</span>
+              <span><i data-icon="server"></i> PACS Server Core</span>
               <span id="telemetryPacsStatusDot" style="width:8px; height:8px; border-radius:50%; background:#10b981; display:inline-block;"></span>
             </div>
             <div class="telemetry-card-val" id="telemetryPacsPing">-- ms</div>
@@ -6660,7 +6684,7 @@ input:focus, select:focus, textarea:focus {
 
           <div class="telemetry-card">
             <div class="telemetry-card-head">
-              <span>MongoDB Archive</span>
+              <span><i data-icon="database"></i> MongoDB Archive</span>
               <span id="telemetryMongoStatusDot" style="width:8px; height:8px; border-radius:50%; background:#10b981; display:inline-block;"></span>
             </div>
             <div class="telemetry-card-val" id="telemetryStudiesCount">--</div>
@@ -6669,7 +6693,7 @@ input:focus, select:focus, textarea:focus {
 
           <div class="telemetry-card">
             <div class="telemetry-card-head">
-              <span>MinIO Object Store</span>
+              <span><i data-icon="cloud"></i> MinIO Object Store</span>
               <span id="telemetryMinioStatusDot" style="width:8px; height:8px; border-radius:50%; background:#10b981; display:inline-block;"></span>
             </div>
             <div class="telemetry-card-val" id="telemetryMinioFiles">--</div>
@@ -6678,7 +6702,7 @@ input:focus, select:focus, textarea:focus {
 
           <div class="telemetry-card">
             <div class="telemetry-card-head">
-              <span>Storage Quota</span>
+              <span><i data-icon="scale"></i> Storage Quota</span>
               <span style="color:#fbbf24; font-size:10px;">WATCHDOG</span>
             </div>
             <div class="telemetry-card-val" id="telemetryStorageUsed">-- GB</div>
@@ -7489,7 +7513,7 @@ input:focus, select:focus, textarea:focus {
           </div>
           <div>
             <div style="display: flex; align-items: center; gap: 10px;">
-              <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #f8fafc;">Bulk WhatsApp Final Report Dispatcher</h3>
+              <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;"><i data-icon="whatsapp"></i> Bulk WhatsApp Final Report Dispatcher</h3>
               <span id="bulkModalModeBadge" class="badge" style="background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;">LIVE MODE</span>
               <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;"><i data-icon="timer"></i> 2s Live Throttle</span>
             </div>
@@ -7703,7 +7727,7 @@ input:focus, select:focus, textarea:focus {
   <div class="modal-overlay" id="studyModal" onclick="closeModalOnOverlay(event)">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="modalPatientName">Patient Study Details</h3>
+        <h3 id="modalPatientName"><i data-icon="eye"></i> Patient Study Details</h3>
         <button class="btn-icon" onclick="closeModal()" aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="modal-body">
@@ -8306,6 +8330,12 @@ input:focus, select:focus, textarea:focus {
       const appView = document.getElementById('mainAppView');
       if (loginView) loginView.style.display = 'none';
       if (appView) appView.style.display = 'block';
+      requestAnimationFrame(() => {
+        updateNavSlider();
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => requestAnimationFrame(updateNavSlider));
+        }
+      });
     }
 
     function showLoginModal(errMsg = null) {
@@ -8718,11 +8748,20 @@ input:focus, select:focus, textarea:focus {
     // View Switcher (Worklist vs Search vs Analytics vs WhatsApp vs Admin)
     function updateNavSlider() {
       const slider = document.getElementById('appNavSlider');
+      const tabs = document.querySelector('.app-nav-tabs');
       const activeTab = document.querySelector('.app-nav-tabs .app-nav-tab.active');
-      if (!slider || !activeTab || activeTab.offsetWidth === 0) return;
+      if (!slider || !tabs) return;
+      // While the app view is hidden the tabs measure 0px, so the pill cannot be
+      // placed yet. Drop the class that blanks the active tab so its own gradient
+      // background shows instead of white text on white.
+      if (!activeTab || activeTab.offsetWidth === 0) {
+        tabs.classList.remove('nav-slider-ready');
+        return;
+      }
       slider.style.width = activeTab.offsetWidth + 'px';
       slider.style.transform = 'translateX(' + activeTab.offsetLeft + 'px)';
       slider.style.opacity = '1';
+      tabs.classList.add('nav-slider-ready');
     }
 
     window.addEventListener('resize', updateNavSlider);
