@@ -5052,17 +5052,36 @@ input:focus, select:focus, textarea:focus {
   }
 
   [data-theme] .app-nav-tabs {
-    gap: 6px;
-    padding: 8px;
-    border-radius: 20px;
+    position: relative;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 9999px;
+  }
+
+  .app-nav-slider {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    width: 0;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+    box-shadow: 0 6px 18px -4px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    will-change: transform, width;
   }
 
   .app-nav-tab {
-    min-width: 132px;
-    min-height: 48px;
-    padding: 13px 16px;
-    gap: 14px;
-    border-radius: 14px;
+    position: relative;
+    z-index: 2;
+    min-width: 128px;
+    min-height: 42px;
+    padding: 10px 18px;
+    gap: 10px;
+    border-radius: 9999px;
     border-left: none;
     box-shadow: none;
   }
@@ -5085,8 +5104,11 @@ input:focus, select:focus, textarea:focus {
   [data-theme="dark"] .app-nav-tab.active,
   .app-nav-tab.active:not(:first-of-type),
   [data-theme="dark"] .app-nav-tab.active:not(:first-of-type) {
-    border-radius: 14px;
-    box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    background: transparent;
+    border-radius: 9999px;
+    box-shadow: none;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
 
   /* Services dropdown */
@@ -5563,6 +5585,7 @@ input:focus, select:focus, textarea:focus {
     <!-- Main Application Navigation Bar (Top-level View Switcher) -->
     <nav class="app-main-nav" id="appMainNav" aria-label="Primary Navigation">
       <div class="app-nav-tabs">
+        <div class="app-nav-slider" id="appNavSlider" aria-hidden="true"></div>
         <button type="button" class="app-nav-tab active" id="tabWorklistBtn" onclick="switchMainView('worklist')" title="Studies Worklist — Live DICOM &amp; HIS worklist">
           <span class="icon">
             <span class="subicon" id="navWorklistCount">0</span>
@@ -8693,6 +8716,23 @@ input:focus, select:focus, textarea:focus {
     let advPageSize = 50;
 
     // View Switcher (Worklist vs Search vs Analytics vs WhatsApp vs Admin)
+    function updateNavSlider() {
+      const slider = document.getElementById('appNavSlider');
+      const activeTab = document.querySelector('.app-nav-tabs .app-nav-tab.active');
+      if (!slider || !activeTab || activeTab.offsetWidth === 0) return;
+      slider.style.width = activeTab.offsetWidth + 'px';
+      slider.style.transform = 'translateX(' + activeTab.offsetLeft + 'px)';
+      slider.style.opacity = '1';
+    }
+
+    window.addEventListener('resize', updateNavSlider);
+    document.addEventListener('DOMContentLoaded', () => {
+      requestAnimationFrame(updateNavSlider);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => requestAnimationFrame(updateNavSlider));
+      }
+    });
+
     function switchMainView(view) {
       currentMainView = view;
       const worklistSec = document.getElementById('worklistSection');
@@ -8747,6 +8787,7 @@ input:focus, select:focus, textarea:focus {
         loadAdminUsers();
         loadAdminLogs();
       }
+      requestAnimationFrame(updateNavSlider);
     }
 
     // Helpers
